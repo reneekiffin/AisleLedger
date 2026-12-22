@@ -1,0 +1,64 @@
+# Keeps the free Supabase project from pausing.
+#
+# Supabase pauses a free project after about a week with no database activity,
+# and a paused project looks like a broken app to anyone who opens it. This
+# touches one row once a day, which is all the activity it needs.
+#
+# It reads the project address and public key from cloud.config.json, so there
+# are no secrets to set up. Until that file is filled in, it does nothing.
+name: Keep the database awake
+
+on:
+  schedule:
+    - cron: '17 9 * * *' # every day, 09:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write # only so the last step can keep this schedule switched on
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ping
+        run: |
+          set -euo pipefail
+          url=$(jq -r '.supabaseUrl // ""' cloud.config.json)
+          key=$(jq -r '.supabaseKey // ""' cloud.config.json)
+          if [ -z "$url" ] || [ -z "$key" ]; then
+            echo "Accounts are not set up yet (cloud.config.json is empty). Nothing to do."
+            exit 0
+          fi
+          # Older keys are tokens and go in both headers; the newer
+          # "publishable" keys (sb_publishable_...) go in apikey only.
+          auth=()
+          case "$key" in
+            sb_*) ;;
+            *) auth=(-H "Authorization: Bearer $key") ;;
+          esac
+          for attempt in 1 2 3; do
+            code=$(curl -sS -o /tmp/ping.txt -w '%{http_code}' --max-time 60 \
+              -X POST "${url%/}/rest/v1/rpc/keep_awake" \
+              -H "apikey: $key" "${auth[@]}" \
+              -H 'Content-Type: application/json' -d '{}' || echo 000)
+            if [ "$code" = "200" ]; then
+              echo "Awake. Last ping recorded at $(cat /tmp/ping.txt)"
+              exit 0
+            fi
+            echo "Attempt $attempt answered $code: $(head -c 300 /tmp/ping.txt 2>/dev/null || true)"
+            sleep 20
+          done
+          echo "::error::The database did not answer. If the project was paused, open the Supabase dashboard and press Restore."
+          exit 1
+
+      # GitHub switches off scheduled workflows in a repository that has had no
+      # activity for 60 days. Re-enabling it on every run resets that clock, so
+      # the ping keeps going even if nobody touches the repo for a year.
+      - name: Keep this schedule enabled
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/keep-awake.yml/enable" || true

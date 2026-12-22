@@ -1,6 +1,6 @@
 import Dexie from 'dexie'
 
-export const SCHEMA_VERSION = 2
+export const SCHEMA_VERSION = 2 // shape of the wedding data itself (backups carry it)
 
 /**
  * One IndexedDB database holds every wedding. Each row carries a `weddingId`,
@@ -40,6 +40,21 @@ db.version(2).stores({
   // The wedding party, and the shops people are buying their outfits from.
   weddingParty: 'id, weddingId, role, [weddingId+order]',
   shopLinks: 'id, weddingId, forRole, [weddingId+order]',
+})
+
+/*
+ * v3 adds the bookkeeping for account syncing. No wedding data changes shape,
+ * which is why SCHEMA_VERSION above stays put.
+ *
+ *   syncShadow  one row per record, holding a fingerprint of the copy the
+ *               server last agreed on. A record whose fingerprint has moved
+ *               has unsent edits; a shadow with no record is an unsent delete.
+ *   syncState   which account this device's data belongs to, and how far
+ *               through the server's change feed it has read.
+ */
+db.version(3).stores({
+  syncShadow: 'key, tbl',
+  syncState: 'key',
 })
 
 /**

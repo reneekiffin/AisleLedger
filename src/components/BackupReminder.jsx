@@ -1,3 +1,4 @@
+import { cloudEnabled } from '../cloud/config'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getMeta, setMeta } from '../db/repo'
@@ -23,6 +24,8 @@ export function BackupReminder() {
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
+    // With an account, the server copy is the backup; nagging would be noise.
+    if (cloudEnabled) return undefined
     let alive = true
     Promise.all([getMeta('lastBackupAt', null), getMeta('backupSnoozedUntil', null)]).then(
       ([lastBackupAt, snoozedUntil]) => {

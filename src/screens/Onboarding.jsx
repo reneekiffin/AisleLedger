@@ -1,5 +1,7 @@
+import { cloudEnabled } from '../cloud/config'
+import { useCloud } from '../cloud/CloudProvider'
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { CURRENCIES, DEFAULT_CATEGORIES } from '../db/seed'
 import { createWedding } from '../db/repo'
 import { useWedding } from '../state/WeddingProvider'
@@ -13,6 +15,7 @@ import { RingsIcon } from '../components/nav/Icons'
 const STEPS = ['Names', 'Date', 'Budget', 'Guests', 'Categories']
 
 export default function Onboarding() {
+  const cloud = useCloud()
   const navigate = useNavigate()
   const { hasAnyWedding } = useWedding()
   const track = useTrackedAction()
@@ -105,7 +108,9 @@ export default function Onboarding() {
           <section>
             <h1 className="text-3xl leading-tight">Who's getting married?</h1>
             <p className="mt-2 text-muted">
-              Everything you enter stays on this device — there's no account to make.
+              {cloudEnabled
+                ? 'Everything you enter is saved to your account, so it follows you to any device you sign in on.'
+                : "Everything you enter stays on this device — there's no account to make."}
             </p>
             <TextField
               className="mt-7"
@@ -296,6 +301,25 @@ export default function Onboarding() {
           </Button>
         )}
       </div>
+
+      {cloud.enabled && step === 0 && (
+        // Someone with no wedding yet has no Settings screen to sign out from.
+        <p className="pt-4 text-center text-xs text-muted">
+          Signed in as {cloud.email}
+          {' · '}
+          <button type="button" className="underline underline-offset-2 focus-ring" onClick={() => cloud.signOut()}>
+            Sign out
+          </button>
+          {cloud.isAdmin && (
+            <>
+              {' · '}
+              <Link to="/admin" className="underline underline-offset-2 focus-ring">
+                Who has access
+              </Link>
+            </>
+          )}
+        </p>
+      )}
     </div>
   )
 }

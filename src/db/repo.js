@@ -461,7 +461,10 @@ export async function topUpTasks(weddingId) {
     ([, title, introducedIn = 1]) =>
       introducedIn > from && !titles.has(title.trim().toLowerCase()),
   ).map(([dueMonthOffset, title]) => ({
-    id: uid(),
+    // Derived, not random: with account syncing, a phone and a laptop can both
+    // run this top-up before they have heard from each other. The same task
+    // getting the same id on both means they meet as one record, not two.
+    id: `${weddingId}:tu:${titleKey(title)}`,
     weddingId,
     title,
     dueMonthOffset,
@@ -470,7 +473,11 @@ export async function topUpTasks(weddingId) {
   }))
 
   await db.transaction('rw', db.tasks, db.weddings, async () => {
-    if (additions.length) await db.tasks.bulkAdd(additions)
+    if (additions.length) {
+      const already = await db.tasks.bulkGet(additions.map((t) => t.id))
+      const fresh = additions.filter((_, index) => !already[index])
+      if (fresh.length) await db.tasks.bulkAdd(fresh)
+    }
     await db.weddings.update(weddingId, { taskTemplateVersion: TASK_TEMPLATE_VERSION })
   })
 
@@ -816,6 +823,16 @@ export async function deleteMoodboardItem(id) {
 export function today() {
   const d = new Date()
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/** Short, stable fingerprint of a checklist title (FNV-1a, base 36). */
+function titleKey(title) {
+  let hash = 0x811c9dc5
+  for (const char of String(title).trim().toLowerCase()) {
+    hash ^= char.codePointAt(0)
+    hash = Math.imul(hash, 0x01000193) >>> 0
+  }
+  return hash.toString(36)
 }
 
 function round2(n) {

@@ -34,7 +34,7 @@ export default defineConfig({
       manifest: {
         name: 'Aisle Ledger',
         short_name: 'Aisle Ledger',
-        description: 'A private, offline wedding budget planner that lives on your device.',
+        description: 'A private wedding budget planner that works offline.',
         id: base,
         start_url: base,
         scope: base,

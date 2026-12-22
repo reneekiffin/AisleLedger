@@ -1,6 +1,8 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { SaveStatusProvider } from './state/SaveStatus'
 import { WeddingProvider, useWedding } from './state/WeddingProvider'
+import { CloudProvider, useCloud } from './cloud/CloudProvider'
+import { CloudGate } from './cloud/CloudGate'
 import { useViewportHeight } from './hooks/useViewportHeight'
 import { BottomTabBar } from './components/nav/BottomTabBar'
 import { UpdateToast } from './components/UpdateToast'
@@ -18,6 +20,7 @@ import Settings from './screens/Settings'
 import Install from './screens/Install'
 import Privacy from './screens/Privacy'
 import SharedView from './screens/SharedView'
+import Admin from './screens/Admin'
 import Guests from './screens/phase2/Guests'
 import Checklist from './screens/phase2/Checklist'
 import Seating from './screens/phase2/Seating'
@@ -26,7 +29,14 @@ import Moodboard from './screens/phase2/Moodboard'
 import WeddingParty from './screens/phase2/WeddingParty'
 
 /** Screens reachable before any wedding exists. */
-const PUBLIC_PATHS = ['/onboarding', '/privacy', '/install', '/shared']
+const PUBLIC_PATHS = ['/onboarding', '/privacy', '/install', '/shared', '/admin']
+
+/**
+ * Screens anyone can open without signing in, when accounts are switched on:
+ * the privacy page, the install guide, and share links (whose content lives
+ * in the link itself, not in anyone's account).
+ */
+const OPEN_PATHS = ['/privacy', '/install', '/shared']
 
 function Splash() {
   return (
@@ -39,8 +49,15 @@ function Splash() {
 
 function Shell() {
   const { loading, hasAnyWedding } = useWedding()
+  const cloud = useCloud()
   const location = useLocation()
   const isPublic = PUBLIC_PATHS.includes(location.pathname)
+
+  // With accounts on, nothing of the planner renders until someone is signed
+  // in, on the invitation list, and their data has arrived on this device.
+  if (cloud.enabled && cloud.phase !== 'ready' && !OPEN_PATHS.includes(location.pathname)) {
+    return <CloudGate />
+  }
 
   if (loading && !isPublic) return <Splash />
   // Rendered in place rather than redirected to: a redirect would race the
@@ -49,7 +66,7 @@ function Shell() {
   if (!hasAnyWedding && !isPublic) return <Onboarding />
 
   const showTabs =
-    hasAnyWedding && !['/onboarding', '/shared'].includes(location.pathname)
+    hasAnyWedding && !['/onboarding', '/shared', '/admin'].includes(location.pathname)
 
   return (
     <>
@@ -65,6 +82,7 @@ function Shell() {
         <Route path="/install" element={<Install />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/shared" element={<SharedView />} />
+        <Route path="/admin" element={<Admin />} />
         <Route path="/onboarding" element={<Onboarding />} />
         <Route path="/guests" element={<Guests />} />
         <Route path="/checklist" element={<Checklist />} />
@@ -85,9 +103,11 @@ export default function App() {
 
   return (
     <SaveStatusProvider>
-      <WeddingProvider>
-        <Shell />
-      </WeddingProvider>
+      <CloudProvider>
+        <WeddingProvider>
+          <Shell />
+        </WeddingProvider>
+      </CloudProvider>
     </SaveStatusProvider>
   )
 }

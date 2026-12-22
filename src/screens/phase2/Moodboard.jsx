@@ -1,3 +1,4 @@
+import { cloudEnabled } from '../../cloud/config'
 import { useMemo, useRef, useState } from 'react'
 import { useWedding, useWeddingTable } from '../../state/WeddingProvider'
 import { useTrackedAction } from '../../hooks/useAutosave'
@@ -267,7 +268,10 @@ export default function Moodboard() {
         <SectionHeader title="Inspiration" hint={images.length ? `${images.length} photos` : undefined} />
         {images.length === 0 ? (
           <Card>
-            <p className="text-sm text-muted">No photos yet — they're stored on this device only.</p>
+            <p className="text-sm text-muted">
+              No photos yet — they're stored on this device only
+              {cloudEnabled ? ', so add them on the device you want to see them on. Colours and fonts follow you everywhere.' : '.'}
+            </p>
           </Card>
         ) : (
           <ul className="grid grid-cols-3 gap-2">

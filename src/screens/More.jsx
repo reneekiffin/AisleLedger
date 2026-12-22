@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useWedding } from '../state/WeddingProvider'
+import { useCloud } from '../cloud/CloudProvider'
 import { Screen } from '../components/Screen'
 import { Card } from '../components/ui/Card'
 import { ChevronIcon, RingsIcon } from '../components/nav/Icons'
@@ -23,6 +24,15 @@ const APP = [
   { to: '/privacy', title: 'Privacy', body: 'What we collect (nothing)' },
 ]
 
+/** The same list once accounts are on: backups become a side door, not the main one. */
+const APP_WITH_ACCOUNT = [
+  { to: '/settings#account', title: 'Your account', body: 'Sign out, syncing, delete your account' },
+  { to: '/settings', title: 'Settings', body: 'Wedding details, theme, reminders' },
+  { to: '/install', title: 'Install on your phone', body: 'Add Aisle Ledger to your home screen' },
+  { to: '/settings#backups', title: 'Export a copy', body: 'Download everything as a file' },
+  { to: '/privacy', title: 'Privacy', body: 'What is stored, and where' },
+]
+
 function LinkRow({ to, title, body }) {
   return (
     <Link
@@ -41,6 +51,8 @@ function LinkRow({ to, title, body }) {
 export default function More() {
   const { wedding, currency, totals, weddings } = useWedding()
   const { installed } = useInstallPrompt()
+  const cloud = useCloud()
+  const appLinks = cloud.enabled ? APP_WITH_ACCOUNT : APP
   const days = countdown(wedding?.weddingDate)
 
   return (
@@ -58,7 +70,8 @@ export default function More() {
 
       {weddings.length > 1 && (
         <p className="mt-2 px-1 text-sm text-muted">
-          {weddings.length} weddings on this device — switch between them in Settings.
+          {weddings.length} weddings {cloud.enabled ? 'in your account' : 'on this device'} — switch between
+          them in Settings.
         </p>
       )}
 
@@ -74,14 +87,23 @@ export default function More() {
       <section className="mt-7">
         <h2 className="mb-2.5 px-1 text-sm font-medium text-muted">App</h2>
         <div className="card divide-y divide-line overflow-hidden p-0">
-          {APP.filter((item) => item.to !== '/install' || !installed).map((item) => (
+          {appLinks.filter((item) => item.to !== '/install' || !installed).map((item) => (
             <LinkRow key={item.to} {...item} />
           ))}
         </div>
       </section>
 
+      {cloud.enabled && cloud.isAdmin && (
+        <section className="mt-7">
+          <h2 className="mb-2.5 px-1 text-sm font-medium text-muted">Owner</h2>
+          <div className="card divide-y divide-line overflow-hidden p-0">
+            <LinkRow to="/admin" title="Who has access" body="Invite people, approve requests, remove access" />
+          </div>
+        </section>
+      )}
+
       <p className="mt-8 text-center text-xs text-muted">
-        Aisle Ledger · everything stays on this device
+        {cloud.enabled ? `Aisle Ledger · signed in as ${cloud.email}` : 'Aisle Ledger · everything stays on this device'}
       </p>
     </Screen>
   )

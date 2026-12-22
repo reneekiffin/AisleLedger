@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useWedding } from '../state/WeddingProvider'
+import { cloudEnabled } from '../cloud/config'
+import { AccountSection } from '../components/AccountSection'
 import { useAutosaveField, useTrackedAction } from '../hooks/useAutosave'
 import { Screen } from '../components/Screen'
 import { Card, Pill, SectionHeader } from '../components/ui/Card'
@@ -181,7 +183,7 @@ function Reminders({ schedule, vendors, currency }) {
       />
       {message && <p className="text-sm text-muted">{message}</p>}
       <p className="text-xs leading-relaxed text-muted">
-        Reminders are created on this device — nothing is sent to a server. Browsers that don't support
+        Reminders are created on this device — the reminder itself is never sent to a server. Browsers that don't support
         scheduled notifications (Safari and iOS among them) will show a pending reminder the next time
         you open the app.
       </p>
@@ -224,11 +226,13 @@ function BackupSection() {
     <>
       <Card className="space-y-4">
         <div>
-          <p className="font-medium">Your data lives on this device</p>
+          <p className="font-medium">
+            {cloudEnabled ? 'Keep your own copy' : 'Your data lives on this device'}
+          </p>
           <p className="mt-1 text-sm leading-relaxed text-muted">
-            Aisle Ledger has no account and no server. Everything is stored in this browser's own
-            storage. Clearing site data, uninstalling the app or losing the device loses the ledger with
-            it — so export a backup every so often and keep it somewhere safe.
+            {cloudEnabled
+              ? 'Your planner is already saved to your account. Exporting is optional: it gives you a file of everything, to keep or to bring into another account.'
+              : "Aisle Ledger has no account and no server. Everything is stored in this browser's own storage. Clearing site data, uninstalling the app or losing the device loses the ledger with it — so export a backup every so often and keep it somewhere safe."}
           </p>
         </div>
 
@@ -238,7 +242,7 @@ function BackupSection() {
             {lastBackupAt ? (
               <strong className="font-medium">{formatDate(lastBackupAt.slice(0, 10))}</strong>
             ) : (
-              <strong className="font-medium text-warn">never</strong>
+              <strong className={`font-medium ${cloudEnabled ? '' : 'text-warn'}`}>never</strong>
             )}
           </p>
         </div>
@@ -294,7 +298,7 @@ function BackupSection() {
           >
             <p className="font-medium">Merge</p>
             <p className="mt-1 text-sm text-muted">
-              Add the backup's weddings alongside what's already here. Nothing on this device is
+              Add the backup's weddings alongside what's already here. Nothing you already have is
               touched.
             </p>
           </button>
@@ -305,8 +309,9 @@ function BackupSection() {
           >
             <p className="font-medium text-warn">Replace</p>
             <p className="mt-1 text-sm text-muted">
-              Delete everything on this device and restore the backup exactly as it was. This can't be
-              undone.
+              {cloudEnabled
+                ? "Delete everything in your account, on every device, and restore the backup exactly as it was. This can't be undone."
+                : "Delete everything on this device and restore the backup exactly as it was. This can't be undone."}
             </p>
           </button>
         </div>
@@ -320,6 +325,14 @@ export default function Settings() {
   const track = useTrackedAction()
   const { wedding, weddingId, weddings, switchWedding, schedule, vendors, currency } = useWedding()
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const { hash } = useLocation()
+  const ready = Boolean(wedding)
+
+  // Links like /settings#account land on the right section.
+  useEffect(() => {
+    if (!ready || !hash) return
+    document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' })
+  }, [hash, ready])
 
   if (!wedding) return null
 
@@ -368,8 +381,15 @@ export default function Settings() {
         </div>
       </section>
 
-      <section className="mt-7" id="backups">
-        <SectionHeader title="Backups" />
+      {cloudEnabled && (
+        <section className="mt-7 scroll-mt-20" id="account">
+          <SectionHeader title="Account" />
+          <AccountSection />
+        </section>
+      )}
+
+      <section className="mt-7 scroll-mt-20" id="backups">
+        <SectionHeader title={cloudEnabled ? 'Export a copy' : 'Backups'} />
         <BackupSection />
       </section>
 
@@ -392,7 +412,11 @@ export default function Settings() {
           })
         }
         title={`Delete ${wedding.coupleNames}?`}
-        body="Every category, vendor, payment, guest and task for this wedding is deleted from this device. Export a backup first if you might want it back."
+        body={
+          cloudEnabled
+            ? 'Every category, vendor, payment, guest and task for this wedding is deleted from your account, on every device. Export a copy first if you might want it back.'
+            : 'Every category, vendor, payment, guest and task for this wedding is deleted from this device. Export a backup first if you might want it back.'
+        }
       />
     </Screen>
   )

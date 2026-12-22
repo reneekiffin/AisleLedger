@@ -3,8 +3,16 @@
 A mobile-first wedding budget planner that installs to your home screen, works
 with no signal, and keeps every number on your own device.
 
-No accounts. No server. No database. Everything lives in your browser's
-IndexedDB, and nothing is ever transmitted.
+Out of the box: no accounts, no server, no database. Everything lives in your
+browser's IndexedDB, and nothing is ever transmitted.
+
+**Optional: accounts and syncing.** The app can also run as an invitation only
+planner where approved people sign in (Google or an emailed code) and their
+planner follows them across devices, while still working offline. It is
+switched off until you fill in `cloud.config.json`. Setup takes about 20
+minutes and is written up step by step in
+[SETUP-ACCOUNTS.md](SETUP-ACCOUNTS.md). Everything below describes the default,
+device only mode unless it says otherwise.
 
 ---
 

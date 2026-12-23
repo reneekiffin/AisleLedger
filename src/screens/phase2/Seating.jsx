@@ -114,7 +114,7 @@ export default function Seating() {
                           aria-label={`Edit ${table.name}`}
                           className="min-w-0 flex-1 rounded-lg text-left focus-ring"
                         >
-                          <h3 className="truncate text-base font-medium">{table.name}</h3>
+                          <h3 className="truncate text-xl">{table.name}</h3>
                           <p className="mt-0.5 text-sm text-muted">
                             {seated.length} of {capacity} seated ·{' '}
                             {left > 0 ? `${left} left` : left === 0 ? 'no seats left' : `${-left} over`} ·{' '}
@@ -134,20 +134,34 @@ export default function Seating() {
                       </div>
 
                       {seated.length > 0 && (
-                        <ul className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
-                          {seated.map((guest) => (
-                            <li key={guest.id}>
+                        // One guest per line, name first and largest. The seat
+                        // number and party sit quietly beside it, and taking
+                        // someone off the table is its own button, well away
+                        // from the name.
+                        <ol className="mt-3 divide-y divide-line border-t border-line">
+                          {seated.map((guest, seat) => (
+                            <li key={guest.id} className="flex items-center gap-3 py-2.5">
+                              <span
+                                aria-hidden="true"
+                                className="w-5 shrink-0 text-right text-sm tabular-nums text-muted"
+                              >
+                                {seat + 1}
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                <p className="break-words text-[17px] font-medium leading-snug">{guest.name}</p>
+                                {guest.party && <p className="truncate text-sm text-muted">{guest.party}</p>}
+                              </div>
                               <button
                                 type="button"
                                 onClick={() => track(() => updateGuest(guest.id, { tableId: null }))}
-                                className="tap rounded-full bg-sunken px-3 py-1.5 text-sm focus-ring"
+                                aria-label={`Remove ${guest.name} from ${table.name}`}
+                                className="tap shrink-0 rounded-lg px-2 text-sm text-muted focus-ring"
                               >
-                                {guest.name} <span aria-hidden="true" className="text-muted">×</span>
-                                <span className="sr-only">Remove from {table.name}</span>
+                                Remove
                               </button>
                             </li>
                           ))}
-                        </ul>
+                        </ol>
                       )}
 
                       <Button

@@ -8,6 +8,7 @@ import { Sheet } from '../../components/ui/Sheet'
 import { TextField } from '../../components/ui/Field'
 import { PlusIcon } from '../../components/nav/Icons'
 import {
+  addGuest,
   addTable,
   addTables,
   deleteTable,
@@ -63,7 +64,7 @@ export default function Seating() {
       {tables.length === 0 ? (
         <EmptyState
           title="No tables yet"
-          body="Add your tables (Table 1, Table 2, Table 3 and so on), then seat your guests. You'll see how many are at each table and how many are still left to seat."
+          body="Add your tables (Table 1, Table 2, Table 3 and so on), then put names on them. You don't need a guest list first: type a name at a table and it's added for you. You'll see how many are at each table and how many are still left to seat."
           action={<Button onClick={() => setAdding(true)}>Add tables</Button>}
         />
       ) : (
@@ -164,15 +165,19 @@ export default function Seating() {
                         </ol>
                       )}
 
-                      <Button
-                        variant="soft"
-                        full
-                        className="mt-3"
-                        disabled={unseated.length === 0}
-                        onClick={() => setAssigning(table)}
-                      >
-                        {unseated.length === 0 ? 'Everyone is seated' : 'Seat guests here'}
-                      </Button>
+                      {/* Type a name straight onto the table. It works with no
+                          guest list at all: the person is added to the list
+                          and seated here in one go. */}
+                      <QuickSeat
+                        tableName={table.name}
+                        onAdd={(name) => track(() => addGuest(weddingId, { name, tableId: table.id }))}
+                      />
+
+                      {unseated.length > 0 && (
+                        <Button variant="soft" full className="mt-2.5" onClick={() => setAssigning(table)}>
+                          Choose from your guest list ({unseated.length} left to seat)
+                        </Button>
+                      )}
                     </Card>
                   </li>
                 )
@@ -229,6 +234,35 @@ export default function Seating() {
         {unseated.length === 0 && <p className="text-sm text-muted">Everyone is seated.</p>}
       </Sheet>
     </Screen>
+  )
+}
+
+/** A name field on the table card itself. Enter or Add seats them. */
+function QuickSeat({ tableName, onAdd }) {
+  const [name, setName] = useState('')
+  const submit = (event) => {
+    event.preventDefault()
+    const clean = name.trim()
+    if (!clean) return
+    onAdd(clean)
+    setName('') // ready for the next name without leaving the keyboard
+  }
+  return (
+    <form onSubmit={submit} className="mt-3 flex gap-2">
+      <input
+        className="field min-w-0 flex-1"
+        placeholder="Type a name"
+        aria-label={`Add a name to ${tableName}`}
+        autoCapitalize="words"
+        autoComplete="off"
+        enterKeyHint="done"
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+      />
+      <Button type="submit" variant="secondary" disabled={!name.trim()}>
+        Add
+      </Button>
+    </form>
   )
 }
 

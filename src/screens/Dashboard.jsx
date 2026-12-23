@@ -10,6 +10,7 @@ import { Button } from '../components/ui/Button'
 import { InstallBanner } from '../components/InstallBanner'
 import { BackupReminder } from '../components/BackupReminder'
 import { ChevronIcon } from '../components/nav/Icons'
+import { ChecklistIcon } from '../components/nav/PlanIcons'
 import { formatMoney } from '../lib/money'
 import { countdown, formatLongDate, monthDiff, relativeDays, todayISO } from '../lib/dates'
 import { upcomingInstallments } from '../lib/calc'
@@ -95,6 +96,28 @@ export default function Dashboard() {
       <BackupReminder />
 
       <Countdown wedding={wedding} />
+
+      {tasks.length > 0 && (
+        <Link to="/checklist" className="card mt-3 flex items-center gap-3 p-4 focus-ring active:bg-sunken">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-deep">
+            <ChecklistIcon width={21} height={21} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="font-medium">Checklist</span>
+              <span className="text-sm tabular-nums text-muted">
+                {tasks.filter((t) => t.done).length} of {tasks.length} done
+              </span>
+            </div>
+            <ProgressBar
+              className="mt-2"
+              value={(tasks.filter((t) => t.done).length / tasks.length) * 100}
+              label="Checklist progress"
+            />
+          </div>
+          <ChevronIcon width={18} height={18} className="shrink-0 text-muted" />
+        </Link>
+      )}
 
       <div className="mt-4 grid grid-cols-2 gap-3">
         <StatTile label="Target budget" value={formatMoney(totals.targetBudget, currency)} />

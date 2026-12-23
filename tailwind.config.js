@@ -22,7 +22,7 @@ export default {
         good: 'rgb(var(--c-good) / <alpha-value>)',
       },
       fontFamily: {
-        serif: ['Iowan Old Style', 'Palatino Linotype', 'Palatino', 'Book Antiqua', 'Georgia', 'Times New Roman', 'serif'],
+        serif: ['Instrument Serif', 'Iowan Old Style', 'Palatino Linotype', 'Palatino', 'Book Antiqua', 'Georgia', 'Times New Roman', 'serif'],
         sans: ['Inter Variable', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],
       },
       borderRadius: { xl2: '1.25rem' },

@@ -63,7 +63,6 @@ export default function Checklist() {
     <Screen
       title="Checklist"
       eyebrow="12 months to the day"
-      back="/more"
       action={
         <button
           type="button"

@@ -1,11 +1,15 @@
 import { NavLink } from 'react-router-dom'
 import { BudgetIcon, DashboardIcon, MoreIcon, PaymentsIcon, VendorsIcon } from './Icons'
+import { ChecklistIcon } from './PlanIcons'
 
 const TABS = [
   { to: '/', label: 'Dashboard', Icon: DashboardIcon, end: true },
   { to: '/budget', label: 'Budget', Icon: BudgetIcon },
   { to: '/vendors', label: 'Vendors', Icon: VendorsIcon },
   { to: '/payments', label: 'Payments', Icon: PaymentsIcon },
+  // Checked off week by week, so it earns a permanent spot rather than a
+  // trip through More.
+  { to: '/checklist', label: 'Checklist', Icon: ChecklistIcon },
   { to: '/more', label: 'More', Icon: MoreIcon },
 ]
 
@@ -24,7 +28,7 @@ export function BottomTabBar() {
               end={end}
               className={({ isActive }) =>
                 [
-                  'flex min-h-[56px] flex-col items-center justify-center gap-1 px-1 pb-1 pt-2 text-[11px] font-medium transition-colors focus-ring',
+                  'flex min-h-[56px] flex-col items-center justify-center gap-1 px-0.5 pb-1 pt-2 text-[10.5px] font-medium transition-colors focus-ring',
                   isActive ? 'text-primary-deep' : 'text-muted',
                 ].join(' ')
               }

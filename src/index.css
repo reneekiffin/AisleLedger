@@ -180,6 +180,22 @@ h1, h2, h3 {
   @apply font-serif;
 }
 
+/* Instrument Serif has a single weight. Ask for exactly that and never let
+   the browser fake a bold, which smears its fine strokes. */
+h1, h2, h3, .font-serif {
+  font-weight: 400;
+  font-synthesis: none;
+}
+
+/* It is also a narrow, small-bodied face: at the same size it reads a step
+   smaller than the body copy beside it. Matching its x-height to Inter's
+   brings titles back up to their intended size. Browsers without
+   font-size-adjust simply show them slightly smaller. */
+h1, h2, h3 {
+  font-size-adjust: 0.5;
+  letter-spacing: 0.005em;
+}
+
 /* Inputs must never be smaller than 16px or iOS zooms the viewport on focus. */
 input, select, textarea, button {
   font-size: max(16px, 1rem);

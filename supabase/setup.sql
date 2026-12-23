@@ -361,3 +361,9 @@ grant execute on function
 to authenticated;
 
 grant execute on function public.keep_awake() to anon, authenticated;
+
+-- Pin where these three look names up, so nothing a caller sets can redirect
+-- them. (The others declare it inline above.)
+alter function public.current_email() set search_path = public;
+alter function public.pull_changes(timestamptz, text, text, int) set search_path = public;
+alter function public.planner_rows_stamp() set search_path = public;

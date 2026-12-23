@@ -257,7 +257,7 @@ export default function Dashboard() {
             title="No vendors yet"
             body="Add the venue, the photographer, whoever you're talking to — quotes and contracts flow into these numbers."
             action={
-              <Button as={Link} to="/vendors">
+              <Button as={Link} to="/budget">
                 Add your first vendor
               </Button>
             }

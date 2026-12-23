@@ -1,16 +1,17 @@
-import { useMemo, useState } from 'react'
+/*
+ * Vendors no longer have a screen of their own: they live inside their
+ * category on the Budget screen, so there is one place to look. What's left
+ * here are the pieces other screens share.
+ */
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useWedding } from '../state/WeddingProvider'
-import { useTrackedAction } from '../hooks/useAutosave'
-import { Screen } from '../components/Screen'
-import { Card, EmptyState, Pill, SectionHeader } from '../components/ui/Card'
+import { Pill } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
 import { Sheet } from '../components/ui/Sheet'
 import { CurrencyField, SelectField, TextField } from '../components/ui/Field'
-import { ChevronIcon, PlusIcon } from '../components/nav/Icons'
+import { ChevronIcon } from '../components/nav/Icons'
 import { formatMoney, parseMoney } from '../lib/money'
-import { paymentsByVendor, vendorContract } from '../lib/calc'
-import { addVendor } from '../db/repo'
+import { vendorContract } from '../lib/calc'
 
 export function VendorSheet({ open, onClose, categories, currency, defaultCategoryId, onSubmit }) {
   const [form, setForm] = useState({ name: '', categoryId: '', quoteAmount: '', status: 'considering' })
@@ -111,94 +112,5 @@ export function VendorRow({ vendor, paid, currency }) {
       </Pill>
       <ChevronIcon width={18} height={18} className="shrink-0 text-muted" />
     </Link>
-  )
-}
-
-export default function Vendors() {
-  const { weddingId, currency, categories, vendors, payments, allRollups } = useWedding()
-  const track = useTrackedAction()
-  const [adding, setAdding] = useState(false)
-
-  const paidMap = useMemo(() => paymentsByVendor(payments), [payments])
-
-  return (
-    <Screen
-      title="Vendors"
-      action={
-        <button
-          type="button"
-          onClick={() => setAdding(true)}
-          aria-label="Add vendor"
-          className="tap flex items-center justify-center rounded-full bg-primary text-white focus-ring"
-        >
-          <PlusIcon width={20} height={20} />
-        </button>
-      }
-    >
-      {vendors.length === 0 ? (
-        <EmptyState
-          title="Add your first vendor"
-          body="Track quotes while you're deciding, then book one and its price flows into the budget."
-          action={<Button onClick={() => setAdding(true)}>Add a vendor</Button>}
-        />
-      ) : (
-        <div className="space-y-7">
-          {allRollups
-            .filter((r) => r.vendorCount > 0)
-            .map((rollup) => (
-              <section key={rollup.category.id ?? '__none'}>
-                <SectionHeader
-                  title={rollup.category.name}
-                  hint={`${formatMoney(rollup.contract, currency)} contracted of ${formatMoney(
-                    rollup.budget,
-                    currency,
-                  )} budgeted`}
-                  action={
-                    rollup.category.id && rollup.consideringCount > 0 ? (
-                      <Link
-                        to={`/categories/${rollup.category.id}/compare`}
-                        className="tap flex items-center rounded-lg text-sm font-medium text-primary-deep focus-ring"
-                      >
-                        Compare <ChevronIcon width={18} height={18} />
-                      </Link>
-                    ) : null
-                  }
-                />
-                <ul className="space-y-2.5">
-                  {rollup.vendors.map((vendor) => (
-                    <li key={vendor.id}>
-                      <VendorRow
-                        vendor={vendor}
-                        paid={paidMap.get(vendor.id) || 0}
-                        currency={currency}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
-
-          {categories.filter((c) => !vendors.some((v) => v.categoryId === c.id)).length > 0 && (
-            <Card>
-              <p className="text-sm text-muted">
-                Still to fill:{' '}
-                {categories
-                  .filter((c) => !vendors.some((v) => v.categoryId === c.id))
-                  .map((c) => c.name)
-                  .join(', ')}
-              </p>
-            </Card>
-          )}
-        </div>
-      )}
-
-      <VendorSheet
-        open={adding}
-        onClose={() => setAdding(false)}
-        categories={categories}
-        currency={currency}
-        onSubmit={(vendor) => track(() => addVendor(weddingId, vendor))}
-      />
-    </Screen>
   )
 }

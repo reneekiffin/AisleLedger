@@ -181,7 +181,7 @@ export default function VendorDetail() {
 
   if (!vendor) {
     return (
-      <Screen title="Vendor" back="/vendors">
+      <Screen title="Vendor" back="/budget">
         <Card>
           <p className="text-sm text-muted">That vendor no longer exists.</p>
         </Card>
@@ -193,7 +193,7 @@ export default function VendorDetail() {
   const booked = vendor.status === 'booked'
 
   return (
-    <Screen title={vendor.name} eyebrow={category?.name ?? 'Uncategorised'} back="/vendors">
+    <Screen title={vendor.name} eyebrow={category?.name ?? 'Uncategorised'} back="/budget">
       <div className="flex items-center gap-2">
         <Pill tone={booked ? 'booked' : 'considering'}>{booked ? 'Booked' : 'Considering'}</Pill>
         {booked ? (
@@ -431,7 +431,7 @@ export default function VendorDetail() {
         onConfirm={() =>
           track(async () => {
             await deleteVendor(vendor.id)
-            navigate('/vendors', { replace: true })
+            navigate('/budget', { replace: true })
           })
         }
         title={`Delete ${vendor.name}?`}

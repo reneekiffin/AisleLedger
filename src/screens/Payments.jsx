@@ -191,7 +191,7 @@ export default function Payments() {
               vendors.length ? (
                 <Button onClick={() => setAdding(true)}>Add an installment</Button>
               ) : (
-                <Button as={Link} to="/vendors">
+                <Button as={Link} to="/budget">
                   Add a vendor first
                 </Button>
               )
@@ -240,7 +240,7 @@ export default function Payments() {
             hint={`${payments.length} logged`}
             action={
               <Link
-                to="/vendors"
+                to="/budget"
                 className="tap flex items-center rounded-lg text-sm font-medium text-primary-deep focus-ring"
               >
                 Vendors <ChevronIcon width={18} height={18} />

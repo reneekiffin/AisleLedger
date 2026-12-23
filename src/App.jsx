@@ -11,9 +11,7 @@ import { RingsIcon } from './components/nav/Icons'
 import Onboarding from './screens/Onboarding'
 import Dashboard from './screens/Dashboard'
 import Budget from './screens/Budget'
-import Vendors from './screens/Vendors'
 import VendorDetail from './screens/VendorDetail'
-import CategoryCompare from './screens/CategoryCompare'
 import Payments from './screens/Payments'
 import More from './screens/More'
 import Settings from './screens/Settings'
@@ -74,9 +72,10 @@ function Shell() {
       <Routes>
         <Route path="/" element={<Dashboard />} />
         <Route path="/budget" element={<Budget />} />
-        <Route path="/vendors" element={<Vendors />} />
+        {/* Vendors moved into Budget; old links and bookmarks still land somewhere useful. */}
+        <Route path="/vendors" element={<Navigate to="/budget" replace />} />
         <Route path="/vendors/:vendorId" element={<VendorDetail />} />
-        <Route path="/categories/:categoryId/compare" element={<CategoryCompare />} />
+        <Route path="/categories/:categoryId/compare" element={<Navigate to="/budget" replace />} />
         <Route path="/payments" element={<Payments />} />
         <Route path="/more" element={<More />} />
         <Route path="/settings" element={<Settings />} />

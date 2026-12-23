@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useWedding } from '../state/WeddingProvider'
 import { useTrackedAction } from '../hooks/useAutosave'
@@ -11,7 +11,9 @@ import { CurrencyField, TextField, Toggle } from '../components/ui/Field'
 import { ChevronIcon, PlusIcon } from '../components/nav/Icons'
 import { categoryIcon } from '../components/nav/PlanIcons'
 import { formatMoney, parseMoney } from '../lib/money'
-import { addCategory, deleteCategory, updateCategory, updateWedding } from '../db/repo'
+import { addCategory, addVendor, chooseVendor, deleteCategory, updateCategory, updateWedding } from '../db/repo'
+import { paymentsByVendor, vendorContract } from '../lib/calc'
+import { VendorSheet } from './Vendors'
 
 function CategoryEditor({ open, onClose, category, currency, guestCount, onSubmit, onDelete }) {
   const editing = !!category
@@ -166,6 +168,8 @@ function GuestCountSheet({ open, onClose, wedding, currency, perHeadCount, onSav
   )
 }
 
+const OPEN_KEY = 'wedding-edit:budget-open'
+
 /** How many categories get a colour of their own before the rest share one. */
 const COLOUR_SLOTS = 8
 
@@ -241,11 +245,141 @@ function AllocationBar({ rollups, currency }) {
   )
 }
 
+/**
+ * One category's vendors, in the order the decision happens:
+ * quotes side by side, pick one, then watch its payments.
+ *
+ *   considering  ->  quote, how it sits against the budget, a Choose button
+ *   booked       ->  contract price and how much of it is paid
+ */
+function CategoryVendors({ rollup, currency, paidMap, onChoose }) {
+  const budget = rollup.budget
+  const ordered = rollup.vendors.slice().sort((a, b) => {
+    if (a.status !== b.status) return a.status === 'booked' ? -1 : 1
+    return (a.quoteAmount || Infinity) - (b.quoteAmount || Infinity)
+  })
+  const open = ordered.filter((v) => v.status !== 'booked')
+  const quotes = open.map((v) => v.quoteAmount).filter((q) => q > 0)
+  const lowest = quotes.length > 1 ? Math.min(...quotes) : 0
+  const anyBooked = ordered.some((v) => v.status === 'booked')
+
+  return (
+    <>
+      <ul className="mt-2 divide-y divide-line rounded-xl border border-line bg-surface">
+        {ordered.map((vendor) => {
+          const booked = vendor.status === 'booked'
+          const quote = vendor.quoteAmount || 0
+          const contract = vendorContract(vendor)
+          const paid = paidMap.get(vendor.id) || 0
+          const pctPaid = contract > 0 ? Math.min((paid / contract) * 100, 100) : 0
+          const diff = quote - budget
+          return (
+            <li key={vendor.id} className={`px-3 py-3 ${booked ? 'bg-primary-soft/30' : ''}`}>
+              <div className="flex items-start gap-3">
+                <Link to={`/vendors/${vendor.id}`} className="min-w-0 flex-1 rounded-lg focus-ring">
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="font-medium">{vendor.name}</span>
+                    {booked && <Pill tone="booked">Chosen</Pill>}
+                    {!booked && lowest > 0 && quote === lowest && <Pill tone="good">Lowest quote</Pill>}
+                  </span>
+                  {booked ? (
+                    <span className="mt-0.5 block text-sm text-muted">
+                      {formatMoney(paid, currency)} paid of {formatMoney(contract, currency)}
+                    </span>
+                  ) : (
+                    <span className="mt-0.5 block text-sm text-muted">
+                      {quote > 0 ? (
+                        <>
+                          Quote <span className="font-medium tabular-nums text-ink">{formatMoney(quote, currency)}</span>
+                          {budget > 0 && (
+                            <span className={diff > 0 ? 'text-warn' : ''}>
+                              {' · '}
+                              {diff > 0
+                                ? `${formatMoney(diff, currency)} over budget`
+                                : diff < 0
+                                  ? `${formatMoney(-diff, currency)} under budget`
+                                  : 'on budget'}
+                            </span>
+                          )}
+                        </>
+                      ) : (
+                        <span className="underline underline-offset-2">Add their quote</span>
+                      )}
+                    </span>
+                  )}
+                </Link>
+                {booked ? (
+                  <Link
+                    to={`/vendors/${vendor.id}`}
+                    className="tap flex shrink-0 items-center rounded-lg text-sm font-medium text-primary-deep focus-ring"
+                  >
+                    Payments <ChevronIcon width={18} height={18} />
+                  </Link>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant={anyBooked ? 'secondary' : 'primary'}
+                    disabled={quote <= 0 && !vendor.contractPrice}
+                    aria-label={`Choose ${vendor.name}`}
+                    onClick={() => onChoose(vendor.id)}
+                  >
+                    Choose
+                  </Button>
+                )}
+              </div>
+              {booked && (
+                <ProgressBar
+                  className="mt-2.5"
+                  value={pctPaid}
+                  tone="accent"
+                  label={`Percent of ${vendor.name}'s contract paid`}
+                />
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      {!anyBooked && open.length > 0 && (
+        <p className="mt-2 text-xs text-muted">
+          Choosing a vendor books them and makes their quote the contract price. Payments are tracked
+          from then on.
+        </p>
+      )}
+    </>
+  )
+}
+
 export default function Budget() {
-  const { wedding, weddingId, currency, allRollups, totals, categories } = useWedding()
+  const { wedding, weddingId, currency, allRollups, totals, categories, payments } = useWedding()
   const track = useTrackedAction()
   const [editing, setEditing] = useState(null) // category | '__new' | null
   const [guestSheet, setGuestSheet] = useState(false)
+  const [addingVendor, setAddingVendor] = useState(null) // { categoryId } | null
+  const paidMap = useMemo(() => paymentsByVendor(payments), [payments])
+
+  // Which categories are open. Remembered for the visit, so coming back from a
+  // vendor's page lands you where you were instead of on a wall of closed cards.
+  const [openIds, setOpenIds] = useState(() => {
+    try {
+      return new Set(JSON.parse(sessionStorage.getItem(OPEN_KEY) || '[]'))
+    } catch {
+      return new Set()
+    }
+  })
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(OPEN_KEY, JSON.stringify([...openIds]))
+    } catch {
+      /* private mode: it just won't be remembered */
+    }
+  }, [openIds])
+  const toggle = (key) =>
+    setOpenIds((current) => {
+      const next = new Set(current)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
 
   const perHeadCount = useMemo(() => categories.filter((c) => c.isPerHead).length, [categories])
   const overBudget = allRollups.filter((r) => r.overBudget)
@@ -316,7 +450,17 @@ export default function Budget() {
       )}
 
       <section className="mt-7">
-        <SectionHeader title="By category" hint="What each one is allocated, contracted and paid" />
+        <SectionHeader
+          title="Categories and vendors"
+          hint="Tap a category for its numbers and its vendors"
+          action={
+            allRollups.length > 0 ? (
+              <Button size="sm" variant="soft" onClick={() => setAddingVendor({ categoryId: '' })}>
+                Add vendor
+              </Button>
+            ) : null
+          }
+        />
 
         {allRollups.length === 0 ? (
           <EmptyState
@@ -333,6 +477,9 @@ export default function Budget() {
               const colour = categoryColour(category, index)
               const share = totals.allocated > 0 ? (rollup.budget / totals.allocated) * 100 : 0
               const Icon = categoryIcon(category.name)
+              const key = category.id ?? '__none'
+              const open = openIds.has(key)
+              const panelId = `category-panel-${key}`
               return (
                 <li key={category.id ?? '__none'}>
                   <Card
@@ -341,7 +488,13 @@ export default function Budget() {
                     {/* The category's colour, as a spine down the card's edge. */}
                     <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5" style={{ background: colour }} />
 
-                    <div className="flex items-start gap-3">
+                    <button
+                      type="button"
+                      onClick={() => toggle(key)}
+                      aria-expanded={open}
+                      aria-controls={panelId}
+                      className="flex w-full items-start gap-3 rounded-lg text-left focus-ring"
+                    >
                       {/* Tinted with the category colour; the icon itself stays in ink. */}
                       <span
                         aria-hidden="true"
@@ -360,8 +513,9 @@ export default function Budget() {
                           )}
                           {rollup.overBudget && <Pill tone="warn">Over budget</Pill>}
                           <span className="text-sm text-muted">
-                            {rollup.bookedCount} booked
-                            {rollup.consideringCount > 0 ? ` · ${rollup.consideringCount} considering` : ''}
+                            {rollup.vendors.length === 0
+                              ? 'No vendors yet'
+                              : `${rollup.bookedCount} booked${rollup.consideringCount > 0 ? ` · ${rollup.consideringCount} considering` : ''}`}
                           </span>
                         </div>
                       </div>
@@ -373,8 +527,25 @@ export default function Budget() {
                           {share > 0 && share < 1 ? '<1' : Math.round(share)}% of budget
                         </p>
                       </div>
-                    </div>
+                      <ChevronIcon
+                        width={18}
+                        height={18}
+                        className={`mt-1 shrink-0 text-muted transition-transform ${open ? '-rotate-90' : 'rotate-90'}`}
+                      />
+                    </button>
 
+                    {!open && (
+                      <div className="mt-3">
+                        <ProgressBar
+                          value={rollup.pctOfBudgetUsed}
+                          tone={rollup.overBudget ? 'warn' : 'primary'}
+                          label={`Percent of the ${category.name} budget used`}
+                        />
+                      </div>
+                    )}
+
+                    {open && (
+                      <div id={panelId}>
                     <dl className="mt-3.5 grid grid-cols-3 gap-2 rounded-xl bg-sunken px-3 py-2.5">
                       <div>
                         <dt className="text-[11px] uppercase tracking-wide text-muted">Contract</dt>
@@ -406,21 +577,43 @@ export default function Budget() {
                       />
                     </div>
 
-                    {category.id && (
-                      <div className="mt-3 flex items-center justify-between gap-3">
-                        <button
-                          type="button"
-                          onClick={() => setEditing(category)}
-                          className="tap rounded-lg text-sm font-medium text-primary-deep focus-ring"
-                        >
-                          Edit budget
-                        </button>
-                        <Link
-                          to={`/categories/${category.id}/compare`}
-                          className="tap flex items-center rounded-lg text-sm font-medium text-primary-deep focus-ring"
-                        >
-                          Compare vendors <ChevronIcon width={18} height={18} />
-                        </Link>
+
+                        <div className="mt-4 border-t border-line pt-3.5">
+                          <p className="eyebrow">Vendors and quotes</p>
+
+                          {rollup.vendors.length === 0 ? (
+                            <p className="mt-2 text-sm text-muted">
+                              No one here yet. Add each vendor you're considering with their quote, then
+                              choose the one you go with.
+                            </p>
+                          ) : (
+                            <CategoryVendors
+                              rollup={rollup}
+                              currency={currency}
+                              paidMap={paidMap}
+                              onChoose={(vendorId) => track(() => chooseVendor(vendorId))}
+                            />
+                          )}
+
+                          <div className="mt-3 flex items-center gap-3">
+                            <Button
+                              variant="soft"
+                              size="sm"
+                              onClick={() => setAddingVendor({ categoryId: category.id ?? '' })}
+                            >
+                              Add vendor
+                            </Button>
+                            {category.id && (
+                              <button
+                                type="button"
+                                onClick={() => setEditing(category)}
+                                className="tap ml-auto rounded-lg text-sm font-medium text-primary-deep focus-ring"
+                              >
+                                Edit budget
+                              </button>
+                            )}
+                          </div>
+                        </div>
                       </div>
                     )}
                   </Card>
@@ -445,6 +638,19 @@ export default function Budget() {
           label="Percent of the target budget committed"
         />
       </Card>
+
+      <VendorSheet
+        open={Boolean(addingVendor)}
+        onClose={() => setAddingVendor(null)}
+        categories={categories}
+        currency={currency}
+        defaultCategoryId={addingVendor?.categoryId}
+        onSubmit={(vendor) => {
+          // Open the category it landed in, so the new vendor is in view.
+          setOpenIds((current) => new Set(current).add(vendor.categoryId || '__none'))
+          return track(() => addVendor(weddingId, vendor))
+        }}
+      />
 
       <CategoryEditor
         open={editorOpen}

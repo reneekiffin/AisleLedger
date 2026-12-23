@@ -175,6 +175,9 @@ export default function Guests() {
     () => ({
       yes: guests.filter((g) => g.rsvp === 'yes').length,
       pending: guests.filter((g) => g.rsvp === 'pending').length,
+      maybe: guests.filter((g) => g.rsvp === 'maybe').length,
+      no: guests.filter((g) => g.rsvp === 'no').length,
+      noParty: guests.filter((g) => !g.party).length,
     }),
     [guests],
   )
@@ -194,10 +197,28 @@ export default function Guests() {
         </button>
       }
     >
-      <div className="grid grid-cols-3 gap-3">
-        <StatTile label="Invited" value={guests.length} />
+      {/* The headline: how many people, in total. */}
+      <Card className="flex items-end justify-between gap-4 bg-primary-soft/40">
+        <div>
+          <p className="eyebrow">Total guests</p>
+          <p className="mt-1 font-serif text-5xl leading-none tabular-nums">{guests.length}</p>
+        </div>
+        <p className="pb-1 text-right text-sm text-muted">
+          {parties.length > 0
+            ? `in ${parties.length} ${parties.length === 1 ? 'party' : 'parties'}${
+                counts.noParty ? ` and ${counts.noParty} on their own` : ''
+              }`
+            : guests.length === 1
+              ? 'person invited'
+              : 'people invited'}
+        </p>
+      </Card>
+
+      <div className="mt-3 grid grid-cols-2 gap-3 min-[430px]:grid-cols-4">
         <StatTile label="Coming" value={counts.yes} tone="primary" />
         <StatTile label="Awaiting" value={counts.pending} tone="muted" />
+        <StatTile label="Maybe" value={counts.maybe} tone="muted" />
+        <StatTile label="Declined" value={counts.no} tone="muted" />
       </div>
 
       <div className="mt-3 flex gap-3">

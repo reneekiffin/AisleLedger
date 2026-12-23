@@ -28,6 +28,7 @@ export default function Seating() {
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState(null) // table being renamed / resized
   const [assigning, setAssigning] = useState(null) // table being filled
+  const [placing, setPlacing] = useState(null) // guest being given a table
 
   // Guests who declined don't need a seat, so they're left out of every count.
   const attending = useMemo(() => guests.filter((g) => g.rsvp !== 'no'), [guests])
@@ -82,12 +83,26 @@ export default function Seating() {
           </p>
 
           {unseated.length > 0 ? (
+            // Everyone still without a table, by name. Tap one to seat them.
             <Card className="mt-4 bg-accent-soft/50">
-              <p className="text-sm font-medium">{plural(unseated.length, 'guest')} left to seat</p>
-              <p className="mt-0.5 text-sm text-muted">
-                {unseated.slice(0, 6).map((g) => g.name).join(', ')}
-                {unseated.length > 6 ? '…' : ''}
+              <p className="font-medium">
+                {plural(unseated.length, 'guest')} not seated yet
               </p>
+              <p className="mt-0.5 text-sm text-muted">Tap a name to choose their table.</p>
+              <ul className="mt-3 flex flex-wrap gap-2">
+                {unseated.map((guest) => (
+                  <li key={guest.id}>
+                    <button
+                      type="button"
+                      onClick={() => setPlacing(guest)}
+                      aria-label={`Seat ${guest.name}`}
+                      className="tap rounded-full border border-line bg-surface px-3.5 py-1.5 text-[15px] font-medium focus-ring active:bg-sunken"
+                    >
+                      {guest.name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </Card>
           ) : (
             attending.length > 0 && (
@@ -175,7 +190,7 @@ export default function Seating() {
 
                       {unseated.length > 0 && (
                         <Button variant="soft" full className="mt-2.5" onClick={() => setAssigning(table)}>
-                          Choose from your guest list ({unseated.length} left to seat)
+                          Pick from guest list ({unseated.length} left)
                         </Button>
                       )}
                     </Card>
@@ -206,6 +221,47 @@ export default function Seating() {
           if (id) track(() => updateTable(id, changes))
         }}
       />
+
+      <Sheet
+        open={!!placing}
+        onClose={() => setPlacing(null)}
+        title={`Where should ${placing?.name ?? 'they'} sit?`}
+        description={placing?.party ? `Party: ${placing.party}` : undefined}
+      >
+        <ul className="space-y-2 pb-2">
+          {tables
+            .slice()
+            .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+            .map((table) => {
+              const here = byTable.get(table.id) ?? []
+              const left = (Number(table.capacity) || 0) - here.length
+              // Who they would be sitting with, so a family ends up together.
+              const withParty = placing?.party ? here.filter((g) => g.party === placing.party).length : 0
+              return (
+                <li key={table.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const id = placing.id
+                      setPlacing(null)
+                      track(() => updateGuest(id, { tableId: table.id }))
+                    }}
+                    className="card flex w-full items-center gap-3 p-3.5 text-left focus-ring active:bg-sunken"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium">{table.name}</span>
+                      <span className="block text-sm text-muted">
+                        {here.length} of {table.capacity} seated
+                        {withParty > 0 ? ` · ${withParty} from their party` : ''}
+                      </span>
+                    </span>
+                    {left <= 0 ? <Pill tone="warn">Full</Pill> : <Pill>{left} left</Pill>}
+                  </button>
+                </li>
+              )
+            })}
+        </ul>
+      </Sheet>
 
       <Sheet
         open={!!assigning}

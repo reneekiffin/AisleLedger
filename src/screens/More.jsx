@@ -164,7 +164,7 @@ export default function More() {
       )}
 
       <section className="mt-7">
-        <h2 className="mb-2.5 px-1 text-sm font-medium text-muted">Planning</h2>
+        <h2 className="mb-3 px-1 text-[1.4rem] leading-tight">Planning</h2>
         <div className="grid grid-cols-2 gap-3">
           {PLANNING.map((item, index) => (
             <PlanningTile
@@ -178,7 +178,7 @@ export default function More() {
       </section>
 
       <section className="mt-7">
-        <h2 className="mb-2.5 px-1 text-sm font-medium text-muted">App</h2>
+        <h2 className="mb-3 px-1 text-[1.4rem] leading-tight">App</h2>
         <div className="card divide-y divide-line overflow-hidden p-0">
           {appLinks.filter((item) => item.to !== '/install' || !installed).map((item) => (
             <LinkRow key={item.to} {...item} />
@@ -188,7 +188,7 @@ export default function More() {
 
       {cloud.enabled && cloud.isAdmin && (
         <section className="mt-7">
-          <h2 className="mb-2.5 px-1 text-sm font-medium text-muted">Owner</h2>
+          <h2 className="mb-3 px-1 text-[1.4rem] leading-tight">Owner</h2>
           <div className="card divide-y divide-line overflow-hidden p-0">
             <LinkRow icon={ShieldIcon} to="/admin" title="Who has access" body="Invite people, approve requests, remove access" />
           </div>

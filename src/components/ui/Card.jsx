@@ -10,7 +10,7 @@ export function SectionHeader({ title, action, hint }) {
   return (
     <div className="mb-3 flex items-end justify-between gap-3">
       <div className="min-w-0">
-        <h2 className="text-lg leading-tight">{title}</h2>
+        <h2 className="text-[1.4rem] leading-tight">{title}</h2>
         {hint && <p className="mt-0.5 text-sm text-muted">{hint}</p>}
       </div>
       {action}

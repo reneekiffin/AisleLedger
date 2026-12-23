@@ -28,7 +28,7 @@ export function Screen({ title, eyebrow, back, action, children, wide = false, t
           )}
           <div className="min-w-0 flex-1">
             {eyebrow && <p className="eyebrow truncate">{eyebrow}</p>}
-            <h1 className="truncate text-xl leading-tight">{title}</h1>
+            <h1 className="truncate text-[1.75rem] leading-tight">{title}</h1>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <SaveIndicator />

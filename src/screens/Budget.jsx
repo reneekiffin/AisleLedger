@@ -10,12 +10,13 @@ import { Sheet, ConfirmSheet } from '../components/ui/Sheet'
 import { CurrencyField, TextField, Toggle } from '../components/ui/Field'
 import { ChevronIcon, PlusIcon } from '../components/nav/Icons'
 import { categoryIcon } from '../components/nav/PlanIcons'
+import { COLOUR_SLOTS, categoryColour } from '../lib/categoryColour'
 import { formatMoney, parseMoney } from '../lib/money'
 import { addCategory, addVendor, chooseVendor, deleteCategory, updateCategory, updateWedding } from '../db/repo'
 import { paymentsByVendor, vendorContract } from '../lib/calc'
 import { VendorSheet } from './Vendors'
 
-function CategoryEditor({ open, onClose, category, currency, guestCount, onSubmit, onDelete }) {
+function CategoryEditor({ open, onClose, category, currency, guestCount, onSubmit, onDelete, onHide }) {
   const editing = !!category
   const [name, setName] = useState('')
   const [amount, setAmount] = useState('')
@@ -59,6 +60,17 @@ function CategoryEditor({ open, onClose, category, currency, guestCount, onSubmi
             {editing && (
               <Button variant="danger" onClick={() => setConfirmDelete(true)}>
                 Delete
+              </Button>
+            )}
+            {editing && onHide && (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  onHide()
+                  onClose()
+                }}
+              >
+                Hide
               </Button>
             )}
             <Button full disabled={!name.trim()} onClick={submit}>
@@ -170,30 +182,19 @@ function GuestCountSheet({ open, onClose, wedding, currency, perHeadCount, onSav
 
 const OPEN_KEY = 'wedding-edit:budget-open'
 
-/** How many categories get a colour of their own before the rest share one. */
-const COLOUR_SLOTS = 8
-
-/**
- * A category's colour follows the category (its place in the list), never how
- * big its budget happens to be, so re-pricing something doesn't repaint it.
- */
-function categoryColour(category, index) {
-  return category.id && index < COLOUR_SLOTS ? `var(--cat-${index + 1})` : 'var(--cat-other)'
-}
-
 /**
  * "Where the budget goes": one bar, split by how much each category is
  * allocated, with the legend directly underneath so no colour stands alone.
  */
 function AllocationBar({ rollups, currency }) {
-  const total = rollups.reduce((sum, r) => sum + Math.max(r.budget, 0), 0)
+  const total = rollups.reduce((sum, r) => sum + (r.category.hidden ? 0 : Math.max(r.budget, 0)), 0)
   if (total <= 0) return null
 
   const named = []
   let otherAmount = 0
   let otherCount = 0
   rollups.forEach((rollup, index) => {
-    if (rollup.budget <= 0) return
+    if (rollup.budget <= 0 || rollup.category.hidden) return
     if (rollup.category.id && index < COLOUR_SLOTS) {
       named.push({ key: rollup.category.id, name: rollup.category.name, amount: rollup.budget, colour: categoryColour(rollup.category, index) })
     } else {
@@ -263,87 +264,72 @@ function CategoryVendors({ rollup, currency, paidMap, onChoose }) {
   const lowest = quotes.length > 1 ? Math.min(...quotes) : 0
   const anyBooked = ordered.some((v) => v.status === 'booked')
 
+  // Deliberately quiet. The category's own numbers (contract, paid, left) are
+  // the headline of the card; this list is the detail beneath them, so it has
+  // no box, no tint and no bars of its own: just names, a line of status, and
+  // the one action each vendor needs.
   return (
     <>
-      <ul className="mt-2 divide-y divide-line rounded-xl border border-line bg-surface">
+      <ul className="mt-1 divide-y divide-line">
         {ordered.map((vendor) => {
           const booked = vendor.status === 'booked'
           const quote = vendor.quoteAmount || 0
           const contract = vendorContract(vendor)
           const paid = paidMap.get(vendor.id) || 0
-          const pctPaid = contract > 0 ? Math.min((paid / contract) * 100, 100) : 0
           const diff = quote - budget
           return (
-            <li key={vendor.id} className={`px-3 py-3 ${booked ? 'bg-primary-soft/30' : ''}`}>
-              <div className="flex items-start gap-3">
-                <Link to={`/vendors/${vendor.id}`} className="min-w-0 flex-1 rounded-lg focus-ring">
-                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="font-medium">{vendor.name}</span>
-                    {booked && <Pill tone="booked">Chosen</Pill>}
-                    {!booked && lowest > 0 && quote === lowest && <Pill tone="good">Lowest quote</Pill>}
-                  </span>
+            <li key={vendor.id} className="flex items-center gap-3 py-2.5">
+              <Link to={`/vendors/${vendor.id}`} className="min-w-0 flex-1 rounded-lg focus-ring">
+                <span className="block truncate text-[15px] font-medium leading-snug">{vendor.name}</span>
+                <span className="mt-0.5 block text-[13px] leading-snug text-muted">
                   {booked ? (
-                    <span className="mt-0.5 block text-sm text-muted">
+                    <>
+                      <span className="font-medium text-primary-deep">Chosen</span>
+                      {' · '}
                       {formatMoney(paid, currency)} paid of {formatMoney(contract, currency)}
-                    </span>
-                  ) : (
-                    <span className="mt-0.5 block text-sm text-muted">
-                      {quote > 0 ? (
-                        <>
-                          Quote <span className="font-medium tabular-nums text-ink">{formatMoney(quote, currency)}</span>
-                          {budget > 0 && (
-                            <span className={diff > 0 ? 'text-warn' : ''}>
-                              {' · '}
-                              {diff > 0
-                                ? `${formatMoney(diff, currency)} over budget`
-                                : diff < 0
-                                  ? `${formatMoney(-diff, currency)} under budget`
-                                  : 'on budget'}
-                            </span>
-                          )}
-                        </>
-                      ) : (
-                        <span className="underline underline-offset-2">Add their quote</span>
+                    </>
+                  ) : quote > 0 ? (
+                    <>
+                      {formatMoney(quote, currency)} quote
+                      {lowest > 0 && quote === lowest ? ' · lowest' : ''}
+                      {budget > 0 && diff !== 0 && (
+                        <span className={diff > 0 ? 'text-warn' : ''}>
+                          {' · '}
+                          {diff > 0
+                            ? `${formatMoney(diff, currency)} over`
+                            : `${formatMoney(-diff, currency)} under`}
+                        </span>
                       )}
-                    </span>
+                    </>
+                  ) : (
+                    <span className="underline underline-offset-2">Add their quote</span>
                   )}
+                </span>
+              </Link>
+              {booked ? (
+                <Link
+                  to={`/vendors/${vendor.id}`}
+                  className="tap flex shrink-0 items-center rounded-lg text-[13px] text-muted focus-ring"
+                >
+                  Payments <ChevronIcon width={16} height={16} />
                 </Link>
-                {booked ? (
-                  <Link
-                    to={`/vendors/${vendor.id}`}
-                    className="tap flex shrink-0 items-center rounded-lg text-sm font-medium text-primary-deep focus-ring"
-                  >
-                    Payments <ChevronIcon width={18} height={18} />
-                  </Link>
-                ) : (
-                  <Button
-                    size="sm"
-                    variant={anyBooked ? 'secondary' : 'primary'}
-                    disabled={quote <= 0 && !vendor.contractPrice}
-                    aria-label={`Choose ${vendor.name}`}
-                    onClick={() => onChoose(vendor.id)}
-                  >
-                    Choose
-                  </Button>
-                )}
-              </div>
-              {booked && (
-                <ProgressBar
-                  className="mt-2.5"
-                  value={pctPaid}
-                  tone="accent"
-                  label={`Percent of ${vendor.name}'s contract paid`}
-                />
+              ) : (
+                <button
+                  type="button"
+                  disabled={quote <= 0 && !vendor.contractPrice}
+                  aria-label={`Choose ${vendor.name}`}
+                  onClick={() => onChoose(vendor.id)}
+                  className="tap shrink-0 rounded-lg border border-line px-3 text-[13px] font-medium text-primary-deep focus-ring active:bg-sunken disabled:opacity-45"
+                >
+                  Choose
+                </button>
               )}
             </li>
           )
         })}
       </ul>
       {!anyBooked && open.length > 0 && (
-        <p className="mt-2 text-xs text-muted">
-          Choosing a vendor books them and makes their quote the contract price. Payments are tracked
-          from then on.
-        </p>
+        <p className="mt-1 text-xs text-muted">Choosing one books them at their quoted price.</p>
       )}
     </>
   )
@@ -382,7 +368,9 @@ export default function Budget() {
     })
 
   const perHeadCount = useMemo(() => categories.filter((c) => c.isPerHead).length, [categories])
-  const overBudget = allRollups.filter((r) => r.overBudget)
+  const overBudget = allRollups.filter((r) => r.overBudget && !r.category.hidden)
+  const hiddenRollups = allRollups.filter((r) => r.category.hidden)
+  const [showHidden, setShowHidden] = useState(false)
 
   if (!wedding) return null
 
@@ -476,6 +464,9 @@ export default function Budget() {
           <ul className="space-y-3">
             {allRollups.map((rollup, index) => {
               const { category } = rollup
+              // Hidden ones are listed at the bottom instead. The index still
+              // comes from the full list, so hiding one never recolours the rest.
+              if (category.hidden) return null
               const colour = categoryColour(category, index)
               // Share of the whole wedding budget, so "20%" means the same thing
               // whether one category has a number on it or all of them do.
@@ -558,6 +549,7 @@ export default function Budget() {
                         <ProgressBar
                           value={unset ? 0 : rollup.pctOfBudgetUsed}
                           tone={rollup.overBudget ? 'warn' : 'primary'}
+                          colour={rollup.overBudget ? undefined : colour}
                           label={`Percent of the ${category.name} budget used`}
                         />
                       </div>
@@ -597,19 +589,39 @@ export default function Budget() {
                         paidPct={rollup.pctOfContractPaid}
                         usedPct={unset ? 0 : rollup.pctOfBudgetUsed}
                         over={rollup.overBudget}
+                        colour={colour}
                       />
                     </div>
 
 
-                        <div className="mt-4 border-t border-line pt-3.5">
-                          <p className="eyebrow">Vendors and quotes</p>
+                        {category.id && (
+                          <div className="mt-1.5 text-right">
+                            <button
+                              type="button"
+                              onClick={() => setEditing(category)}
+                              className="tap rounded-lg text-[13px] text-muted underline underline-offset-2 focus-ring"
+                            >
+                              {unset ? 'Set this budget' : 'Edit this budget'}
+                            </button>
+                            <span aria-hidden="true" className="px-1.5 text-[13px] text-muted">·</span>
+                            <button
+                              type="button"
+                              onClick={() => track(() => updateCategory(category.id, { hidden: true }))}
+                              className="tap rounded-lg text-[13px] text-muted underline underline-offset-2 focus-ring"
+                            >
+                              Hide category
+                            </button>
+                          </div>
+                        )}
 
-                          {rollup.vendors.length === 0 ? (
-                            <p className="mt-2 text-sm text-muted">
-                              No one here yet. Add each vendor you're considering with their quote, then
-                              choose the one you go with.
-                            </p>
-                          ) : (
+                        <div className="mt-1 border-t border-line pt-3">
+                          <p className="text-[13px] text-muted">
+                            {rollup.vendors.length === 0
+                              ? 'No vendors yet. Add the ones you are considering, with their quotes.'
+                              : `${rollup.vendors.length} ${rollup.vendors.length === 1 ? 'vendor' : 'vendors'}`}
+                          </p>
+
+                          {rollup.vendors.length > 0 && (
                             <CategoryVendors
                               rollup={rollup}
                               currency={currency}
@@ -618,24 +630,16 @@ export default function Budget() {
                             />
                           )}
 
-                          <div className="mt-3 flex items-center gap-3">
-                            <Button
-                              variant="soft"
-                              size="sm"
-                              onClick={() => setAddingVendor({ categoryId: category.id ?? '' })}
-                            >
-                              Add vendor
-                            </Button>
-                            {category.id && (
-                              <button
-                                type="button"
-                                onClick={() => setEditing(category)}
-                                className="tap ml-auto rounded-lg text-sm font-medium text-primary-deep focus-ring"
-                              >
-                                {unset ? 'Set budget' : 'Edit budget'}
-                              </button>
-                            )}
-                          </div>
+                          {/* The next thing to do in any category, so it gets the
+                              full width and the solid colour. */}
+                          <Button
+                            full
+                            className="mt-3"
+                            onClick={() => setAddingVendor({ categoryId: category.id ?? '' })}
+                          >
+                            <PlusIcon width={18} height={18} />
+                            Add vendor
+                          </Button>
                         </div>
                       </div>
                     )}
@@ -644,6 +648,55 @@ export default function Budget() {
               )
             })}
           </ul>
+
+          {hiddenRollups.length > 0 && (
+            <div className="mt-4">
+              <button
+                type="button"
+                onClick={() => setShowHidden((v) => !v)}
+                aria-expanded={showHidden}
+                className="tap flex w-full items-center justify-between rounded-xl border border-dashed border-line px-4 text-sm text-muted focus-ring"
+              >
+                <span>
+                  {hiddenRollups.length} hidden {hiddenRollups.length === 1 ? 'category' : 'categories'}
+                </span>
+                <span className="font-medium text-primary-deep">{showHidden ? 'Close' : 'Show'}</span>
+              </button>
+              {showHidden && (
+                <ul className="mt-2 divide-y divide-line rounded-xl border border-line bg-surface">
+                  {hiddenRollups.map((rollup) => (
+                    <li key={rollup.category.id} className="flex items-center gap-3 px-4 py-2.5">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-medium">{rollup.category.name}</p>
+                        {(rollup.vendors.length > 0 || rollup.budget > 0) && (
+                          <p className="text-[13px] text-muted">
+                            {[
+                              rollup.budget > 0 ? `${formatMoney(rollup.budget, currency)} budget, not counted` : '',
+                              rollup.contract > 0
+                                ? `${formatMoney(rollup.contract, currency)} contracted, still counted`
+                                : rollup.vendors.length > 0
+                                  ? `${rollup.vendors.length} ${rollup.vendors.length === 1 ? 'vendor' : 'vendors'}`
+                                  : '',
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </p>
+                        )}
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="soft"
+                        aria-label={`Unhide ${rollup.category.name}`}
+                        onClick={() => track(() => updateCategory(rollup.category.id, { hidden: false }))}
+                      >
+                        Unhide
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
           </>
         )}
       </section>
@@ -692,6 +745,7 @@ export default function Budget() {
           )
         }
         onDelete={() => editingCategory && track(() => deleteCategory(editingCategory.id))}
+        onHide={() => editingCategory && track(() => updateCategory(editingCategory.id, { hidden: true }))}
       />
 
       <GuestCountSheet

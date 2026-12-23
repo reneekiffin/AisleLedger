@@ -88,7 +88,10 @@ export function uncategorisedRollup(categories, vendors, payments) {
 /** The four headline numbers on the Dashboard. */
 export function weddingTotals(wedding, rollups) {
   const targetBudget = Number(wedding?.targetBudget) || 0
-  const allocated = rollups.reduce((t, r) => t + r.budget, 0)
+  // A hidden category is one the couple isn't using, so its budget isn't part
+  // of the plan. Anything actually contracted or paid there still counts below:
+  // hiding a card must never make real money disappear from the totals.
+  const allocated = rollups.reduce((t, r) => t + (r.category?.hidden ? 0 : r.budget), 0)
   const contract = rollups.reduce((t, r) => t + r.contract, 0)
   const paid = rollups.reduce((t, r) => t + r.paid, 0)
 

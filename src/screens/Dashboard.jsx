@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useWedding } from '../state/WeddingProvider'
 import { useTrackedAction } from '../hooks/useAutosave'
@@ -10,54 +10,135 @@ import { Button } from '../components/ui/Button'
 import { InstallBanner } from '../components/InstallBanner'
 import { BackupReminder } from '../components/BackupReminder'
 import { ChevronIcon } from '../components/nav/Icons'
-import { ChecklistIcon } from '../components/nav/PlanIcons'
+import { ChecklistIcon, CoinsIcon, FlagIcon, HandshakeIcon, PencilIcon, WalletIcon } from '../components/nav/PlanIcons'
+import { categoryColour } from '../lib/categoryColour'
+import { Sheet } from '../components/ui/Sheet'
+import { TextField } from '../components/ui/Field'
+import { updateWedding } from '../db/repo'
 import { formatMoney } from '../lib/money'
 import { countdown, formatLongDate, monthDiff, relativeDays, todayISO } from '../lib/dates'
 import { upcomingInstallments } from '../lib/calc'
 import { markInstallmentPaid } from '../db/repo'
 import { syncReminders } from '../lib/notifications'
 
-function Countdown({ wedding }) {
+/**
+ * The date at the top of the home screen, and the quickest way to change it:
+ * the whole card opens a small sheet for the date and the names. Moving the
+ * date re-flows the checklist and the countdown straight away.
+ */
+function Countdown({ wedding, weddingId }) {
+  const track = useTrackedAction()
+  const [editing, setEditing] = useState(false)
   const value = countdown(wedding.weddingDate)
 
-  if (!value) {
-    return (
-      <Card className="text-center">
-        <p className="text-sm text-muted">Add a wedding date in Settings to start the countdown.</p>
-      </Card>
-    )
-  }
-
-  const units = [
-    { label: value.years === 1 ? 'year' : 'years', n: value.years },
-    { label: value.months === 1 ? 'month' : 'months', n: value.months },
-    { label: value.days === 1 ? 'day' : 'days', n: value.days },
-  ].filter((u, i) => u.n > 0 || i === 2)
+  const units = value
+    ? [
+        { label: value.years === 1 ? 'year' : 'years', n: value.years },
+        { label: value.months === 1 ? 'month' : 'months', n: value.months },
+        { label: value.days === 1 ? 'day' : 'days', n: value.days },
+      ].filter((u, i) => u.n > 0 || i === 2)
+    : []
 
   return (
-    <Card className="bg-primary-soft/50 text-center">
-      <p className="eyebrow">{wedding.coupleNames}</p>
-      <p className="mt-1 text-sm text-muted">{formatLongDate(wedding.weddingDate)}</p>
-      {value.past ? (
-        <p className="mt-3 font-serif text-2xl">Congratulations — the day has been and gone ♥</p>
-      ) : value.isToday ? (
-        <p className="mt-3 font-serif text-2xl">Today's the day ♥</p>
-      ) : (
-        <div className="mt-3 flex items-end justify-center gap-5">
-          {units.map((u) => (
-            <div key={u.label}>
-              <p className="font-serif text-3xl leading-none tabular-nums text-primary-deep">{u.n}</p>
-              <p className="mt-1 text-xs text-muted">{u.label}</p>
-            </div>
-          ))}
+    <>
+      <button
+        type="button"
+        onClick={() => setEditing(true)}
+        aria-label="Change the wedding date"
+        className="card relative block w-full overflow-hidden p-5 text-center focus-ring active:opacity-95"
+        style={{
+          // A soft wash of the theme's two colours, so the first thing on the
+          // screen isn't another white card.
+          background:
+            'linear-gradient(135deg, rgb(var(--c-primary-soft)) 0%, rgb(var(--c-accent-soft)) 100%)',
+        }}
+      >
+        <p className="eyebrow">{wedding.coupleNames}</p>
+        {!value ? (
+          <p className="mt-2 font-serif text-2xl">Set your wedding date</p>
+        ) : (
+          <>
+            <p className="mt-1 text-sm text-muted">{formatLongDate(wedding.weddingDate)}</p>
+            {value.past ? (
+              <p className="mt-3 font-serif text-2xl">Congratulations. The day has been and gone ♥</p>
+            ) : value.isToday ? (
+              <p className="mt-3 font-serif text-3xl">Today's the day ♥</p>
+            ) : (
+              <div className="mt-3 flex items-end justify-center gap-6">
+                {units.map((u) => (
+                  <div key={u.label}>
+                    <p className="font-serif text-5xl leading-none tabular-nums text-primary-deep">{u.n}</p>
+                    <p className="mt-1.5 text-xs text-muted">{u.label}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+        <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-surface/80 px-3.5 py-1.5 text-sm font-medium text-primary-deep">
+          <PencilIcon width={15} height={15} />
+          {value ? 'Change date' : 'Add date'}
+        </span>
+      </button>
+
+      <WeddingDaySheet
+        open={editing}
+        onClose={() => setEditing(false)}
+        wedding={wedding}
+        onSave={(changes) => track(() => updateWedding(weddingId, changes))}
+      />
+    </>
+  )
+}
+
+function WeddingDaySheet({ open, onClose, wedding, onSave }) {
+  const [date, setDate] = useState('')
+  const [names, setNames] = useState('')
+  const [seeded, setSeeded] = useState(false)
+
+  if (open && !seeded) {
+    setSeeded(true)
+    setDate(wedding.weddingDate || '')
+    setNames(wedding.coupleNames || '')
+  }
+  if (!open && seeded) setSeeded(false)
+
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title="Your wedding day"
+      description="Changing the date moves your checklist and countdown with it."
+      footer={
+        <div className="pb-1">
+          <Button
+            full
+            disabled={!names.trim()}
+            onClick={() => {
+              onSave({ weddingDate: date, coupleNames: names.trim() })
+              onClose()
+            }}
+          >
+            Save
+          </Button>
         </div>
-      )}
-    </Card>
+      }
+    >
+      <div className="space-y-5">
+        <TextField label="Wedding date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        <TextField
+          label="Couple names"
+          autoCapitalize="words"
+          value={names}
+          onChange={(e) => setNames(e.target.value)}
+        />
+      </div>
+    </Sheet>
   )
 }
 
 export default function Dashboard() {
-  const { wedding, currency, allRollups, totals, schedule, vendors, tasks } = useWedding()
+  const { wedding, weddingId, currency, allRollups, totals, schedule, vendors, tasks } = useWedding()
   const track = useTrackedAction()
 
   const upcoming = useMemo(
@@ -77,7 +158,14 @@ export default function Dashboard() {
     () =>
       allRollups
         .filter((r) => r.contract > 0)
-        .map((r) => ({ id: r.category.id ?? '__none', name: r.category.name, value: r.contract })),
+        // Same colour each category wears on the Budget screen. The index is
+        // its place in the full list, not in this filtered one.
+        .map((r) => ({
+          id: r.category.id ?? '__none',
+          name: r.category.name,
+          value: r.contract,
+          colour: categoryColour(r.category, allRollups.indexOf(r)),
+        })),
     [allRollups],
   )
 
@@ -95,11 +183,14 @@ export default function Dashboard() {
       <InstallBanner />
       <BackupReminder />
 
-      <Countdown wedding={wedding} />
+      <Countdown wedding={wedding} weddingId={weddingId} />
 
       {tasks.length > 0 && (
         <Link to="/checklist" className="card mt-3 flex items-center gap-3 p-4 focus-ring active:bg-sunken">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-deep">
+          <span
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-ink"
+            style={{ background: 'color-mix(in srgb, var(--cat-6) 20%, transparent)' }}
+          >
             <ChecklistIcon width={21} height={21} />
           </span>
           <div className="min-w-0 flex-1">
@@ -112,6 +203,7 @@ export default function Dashboard() {
             <ProgressBar
               className="mt-2"
               value={(tasks.filter((t) => t.done).length / tasks.length) * 100}
+              colour="var(--cat-6)"
               label="Checklist progress"
             />
           </div>
@@ -120,24 +212,34 @@ export default function Dashboard() {
       )}
 
       <div className="mt-4 grid grid-cols-2 gap-3">
-        <StatTile label="Target budget" value={formatMoney(totals.targetBudget, currency)} />
+        <StatTile
+          label="Target budget"
+          value={formatMoney(totals.targetBudget, currency)}
+          accent="var(--cat-1)"
+          icon={FlagIcon}
+        />
         <StatTile
           label="Contract price"
           value={formatMoney(totals.contract, currency)}
           sub={`${Math.round(totals.pctCommitted)}% of target committed`}
           tone={totals.overTarget ? 'warn' : 'default'}
+          accent="var(--cat-7)"
+          icon={HandshakeIcon}
         />
         <StatTile
           label="Total paid"
           value={formatMoney(totals.paid, currency)}
           sub={`${formatMoney(totals.outstanding, currency)} still owed`}
-          tone="primary"
+          accent="var(--cat-6)"
+          icon={WalletIcon}
         />
         <StatTile
           label={totals.leftToSpend < 0 ? 'Over target' : 'Left to spend'}
           value={formatMoney(Math.abs(totals.leftToSpend), currency)}
           sub={totals.leftToSpend < 0 ? 'Contracts exceed the target' : 'Uncommitted budget'}
           tone={totals.leftToSpend < 0 ? 'warn' : 'default'}
+          accent="var(--cat-4)"
+          icon={CoinsIcon}
         />
       </div>
 
@@ -146,7 +248,7 @@ export default function Dashboard() {
           <span className="eyebrow">Paid against contracts</span>
           <span className="text-sm tabular-nums">{Math.round(totals.pctPaid)}%</span>
         </div>
-        <ProgressBar value={totals.pctPaid} tone="accent" label="Percent of contracted spend paid" />
+        <ProgressBar value={totals.pctPaid} colour="var(--cat-6)" label="Percent of contracted spend paid" />
       </Card>
 
       <section className="mt-7">

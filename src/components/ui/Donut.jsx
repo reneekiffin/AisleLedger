@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { formatCompact, formatMoney } from '../../lib/money'
 
 const MAX_SLICES = 6 // a 7th slot is reserved for "Other"
+const OTHER_COLOUR = 'var(--cat-other)'
 const GAP_PX = 2 // surface gap between wedges
 const SIZE = 168
 const STROKE = 22
@@ -11,27 +12,32 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 /**
  * Spend by category.
  *
- * The wedges are ranked, so this uses a single-hue ordinal ramp (biggest spend
- * = darkest step) rather than categorical hues — colour reinforces magnitude
- * instead of inventing eight identities. Anything past the sixth category
- * folds into a neutral "Other" rather than generating new colours, and the
- * legend beside the chart names and values every wedge, so identity never
- * rests on colour alone.
+ * When the data carries a `colour` per item, each wedge wears its category's
+ * own colour, the same one it has on the Budget screen, so the two screens
+ * read as one system. Items sharing the neutral "other" colour fold into a
+ * single Other wedge rather than appearing as several identical greys.
+ *
+ * Without colours it falls back to a single-hue ramp by rank (biggest spend =
+ * darkest). Either way the legend names and values every wedge, so identity
+ * never rests on colour alone.
  */
 export function Donut({ data, currency = 'USD', centreLabel = 'Committed', className = '' }) {
   const [active, setActive] = useState(null)
 
   const { slices, total } = useMemo(() => {
     const positive = data.filter((d) => (Number(d.value) || 0) > 0).sort((a, b) => b.value - a.value)
-    const head = positive.slice(0, MAX_SLICES)
-    const tail = positive.slice(MAX_SLICES)
-    const list = head.map((d, i) => ({ ...d, colour: `var(--viz-${7 - i})` }))
-    if (tail.length) {
+    const coloured = positive.some((d) => d.colour)
+    const own = (d) => d.colour && d.colour !== OTHER_COLOUR
+    const head = coloured ? positive.filter(own) : positive.slice(0, MAX_SLICES)
+    const tail = coloured ? positive.filter((d) => !own(d)) : positive.slice(MAX_SLICES)
+    const list = head.map((d, i) => ({ ...d, colour: coloured ? d.colour : `var(--viz-${7 - i})` }))
+    if (tail.length === 1) list.push({ ...tail[0], colour: coloured ? OTHER_COLOUR : 'var(--viz-other)' })
+    else if (tail.length) {
       list.push({
         id: '__other',
         name: `Other (${tail.length})`,
         value: tail.reduce((t, d) => t + d.value, 0),
-        colour: 'var(--viz-other)',
+        colour: coloured ? OTHER_COLOUR : 'var(--viz-other)',
       })
     }
     return { slices: list, total: positive.reduce((t, d) => t + d.value, 0) }

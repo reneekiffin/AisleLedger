@@ -2,7 +2,11 @@
  * A thin bar with a 4px rounded data end anchored to the baseline.
  * `over` repaints it in the warning colour when a category is over budget.
  */
-export function ProgressBar({ value, label, tone = 'primary', className = '', trackClass = '' }) {
+/**
+ * `colour` (any CSS colour) overrides the tone, for bars that belong to a
+ * colour-coded thing such as a budget category.
+ */
+export function ProgressBar({ value, label, tone = 'primary', colour, className = '', trackClass = '' }) {
   const pct = Math.max(0, Math.min(100, Number(value) || 0))
   const tones = {
     primary: 'bg-primary',
@@ -20,8 +24,8 @@ export function ProgressBar({ value, label, tone = 'primary', className = '', tr
       aria-label={label}
     >
       <div
-        className={`h-full rounded-full transition-[width] duration-500 ${tones[tone] ?? tones.primary}`}
-        style={{ width: `${pct}%` }}
+        className={`h-full rounded-full transition-[width] duration-500 ${colour ? '' : (tones[tone] ?? tones.primary)}`}
+        style={{ width: `${pct}%`, ...(colour ? { background: colour } : null) }}
       />
     </div>
   )
@@ -31,7 +35,7 @@ export function ProgressBar({ value, label, tone = 'primary', className = '', tr
  * The Budget screen's paired reading: % of contract paid and % of budget used,
  * side by side, always both — no toggle.
  */
-export function DualProgress({ paidPct, usedPct, over }) {
+export function DualProgress({ paidPct, usedPct, over, colour }) {
   return (
     <div className="grid grid-cols-2 gap-3">
       <div>
@@ -48,7 +52,13 @@ export function DualProgress({ paidPct, usedPct, over }) {
             {Math.round(usedPct)}%
           </span>
         </div>
-        <ProgressBar value={usedPct} tone={over ? 'warn' : 'primary'} label="Percent of budget used" />
+        {/* Over budget stays red whatever the category: a warning outranks a label. */}
+        <ProgressBar
+          value={usedPct}
+          tone={over ? 'warn' : 'primary'}
+          colour={over ? undefined : colour}
+          label="Percent of budget used"
+        />
       </div>
     </div>
   )

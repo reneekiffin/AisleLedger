@@ -23,6 +23,9 @@ export const EMPTY_DAY_DETAILS = Object.freeze({
   pickupTime: '',
   transport: '',
   parking: '',
+  contactName: '',
+  contactRole: '',
+  contactPhone: '',
   notes: '',
 })
 
@@ -86,6 +89,7 @@ export function availableSections(details, entries) {
       details.transport.trim() || details.parking.trim() || details.pickupName.trim() ||
         details.pickupAddress.trim() || details.pickupTime,
     ),
+    contact: Boolean(details.contactName.trim() || details.contactPhone.trim()),
     notes: Boolean(details.notes.trim()),
   }
 }
@@ -93,7 +97,7 @@ export function availableSections(details, entries) {
 /**
  * @param {object} wedding
  * @param {Array}  entries  timeline moments [{ time, title }]
- * @param {object} include  { ceremony, reception, schedule, transport, notes }
+ * @param {object} include  { ceremony, reception, schedule, transport, contact, notes }
  */
 export function buildGuestMessage(wedding, entries, include) {
   const details = dayDetailsOf(wedding)
@@ -145,6 +149,15 @@ export function buildGuestMessage(wedding, entries, include) {
     if (details.transport.trim()) lines.push(details.transport.trim())
     if (details.parking.trim()) lines.push(`Parking: ${details.parking.trim()}`)
     blocks.push(lines.join('\n'))
+  }
+
+  if (include.contact && has.contact) {
+    // Who guests should ring on the day, so it isn't the couple.
+    const who = [details.contactName.trim(), details.contactRole.trim() ? `(${details.contactRole.trim()})` : '']
+      .filter(Boolean)
+      .join(' ')
+    const line = [who, details.contactPhone.trim()].filter(Boolean).join(': ')
+    blocks.push(['Questions on the day?', `Call or text ${line}`].join('\n'))
   }
 
   if (include.notes && has.notes) blocks.push(['Good to know', details.notes.trim()].join('\n'))

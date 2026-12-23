@@ -42,7 +42,7 @@ export default function DayDetails() {
   // What the message would be built from right now, including unsaved typing.
   const draft = { ...wedding, dayDetails: details }
   const has = availableSections(details, entries)
-  const anything = has.ceremony || has.reception || has.transport || has.notes || has.schedule
+  const anything = has.ceremony || has.reception || has.transport || has.contact || has.notes || has.schedule
   const moments = entries.filter((e) => e.time && e.title).slice().sort((a, b) => (a.time < b.time ? -1 : 1))
 
   return (
@@ -160,6 +160,37 @@ export default function DayDetails() {
       </section>
 
       <section className="mt-7">
+        <SectionHeader title="Day-of contact" hint="Who guests should call, so it isn't you" />
+        <Card className="space-y-5">
+          <div className="grid grid-cols-2 gap-3">
+            <TextField
+              label="Name"
+              placeholder="Maya"
+              autoCapitalize="words"
+              value={details.contactName}
+              onChange={set('contactName')}
+            />
+            <TextField
+              label="Who they are"
+              placeholder="Maid of honour"
+              value={details.contactRole}
+              onChange={set('contactRole')}
+            />
+          </div>
+          <TextField
+            label="Phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="off"
+            placeholder="(954) 555 0123"
+            value={details.contactPhone}
+            onChange={set('contactPhone')}
+            hint="A planner, coordinator, or someone in the wedding party works well."
+          />
+        </Card>
+      </section>
+
+      <section className="mt-7">
         <SectionHeader title="Good to know" />
         <Card>
           <TextArea
@@ -244,13 +275,14 @@ const SECTIONS = [
   ['reception', 'Reception'],
   ['schedule', 'Timeline of the day'],
   ['transport', 'Getting there'],
+  ['contact', 'Day-of contact'],
   ['notes', 'Good to know'],
 ]
 
 function GuestMessageSheet({ open, onClose, wedding, entries, has }) {
   // The timeline often holds private moments (hair and makeup, vendor arrivals),
   // so it starts switched off and is something you opt in to.
-  const defaults = { ceremony: true, reception: true, schedule: false, transport: true, notes: true }
+  const defaults = { ceremony: true, reception: true, schedule: false, transport: true, contact: true, notes: true }
   const [include, setInclude] = useState(defaults)
   const [text, setText] = useState('')
   const [edited, setEdited] = useState(false)

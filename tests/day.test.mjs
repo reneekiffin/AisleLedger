@@ -11,6 +11,7 @@ const wedding = {
     ceremonyMapLink: 'https://maps.app.goo.gl/abc123', ceremonyArriveBy: '15:30', ceremonyTime: '16:00',
     receptionName: 'The Grand Hall', receptionAddress: '5 Ocean Dr', receptionTime: '18:00',
     pickupName: 'Riverside Hotel lobby', pickupTime: '15:00', parking: 'Free behind the venue',
+    contactName: 'Maya', contactRole: 'maid of honour', contactPhone: '954 555 0123',
     notes: 'Dress code: cocktail',
   },
 }
@@ -19,7 +20,7 @@ const entries = [
   { id: 'a', time: '09:00', title: 'Hair & makeup', note: 'Bridal suite' },
   { id: 'c', time: '18:00', title: 'Dinner', note: '' },
 ]
-const all = { ceremony: true, reception: true, schedule: true, transport: true, notes: true }
+const all = { ceremony: true, reception: true, schedule: true, transport: true, contact: true, notes: true }
 
 test('guest message carries places, arrival times and map links', () => {
   const text = buildGuestMessage(wedding, entries, all)
@@ -30,6 +31,7 @@ test('guest message carries places, arrival times and map links', () => {
   expect(text).toContain(`Pick up: be there by ${clock('15:00')}`)
   expect(text).toContain('Parking: Free behind the venue')
   expect(text).toContain('Dress code: cocktail')
+  expect(text).toContain('Questions on the day?\nCall or text Maya (maid of honour): 954 555 0123')
   // schedule is in time order
   expect(text.indexOf('Hair & makeup')).toBeLessThan(text.indexOf('Dinner'))
 })

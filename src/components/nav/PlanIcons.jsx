@@ -78,6 +78,32 @@ export const PinIcon = icon(
   </>,
 )
 
+export const PencilIcon = icon(<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />)
+
+export const FlagIcon = icon(<path d="M6 21V4M6 4.5h11l-2 3.5 2 3.5H6" />)
+
+export const HandshakeIcon = icon(
+  <>
+    <rect x="5" y="4" width="14" height="16" rx="2.5" />
+    <path d="M8.5 9h7M8.5 12.5h7M8.5 16h4" />
+  </>,
+)
+
+export const WalletIcon = icon(
+  <>
+    <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H17v3" />
+    <rect x="4" y="8" width="16" height="11" rx="2.5" />
+    <circle cx="16" cy="13.5" r="1.2" />
+  </>,
+)
+
+export const CoinsIcon = icon(
+  <>
+    <ellipse cx="12" cy="7" rx="7" ry="3" />
+    <path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5" />
+  </>,
+)
+
 export const AccountIcon = icon(
   <>
     <circle cx="12" cy="8.5" r="3.5" />

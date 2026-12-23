@@ -10,7 +10,7 @@
  * Two Pages-specific touches:
  *   404.html   — Pages has no SPA rewrite rule, so it serves 404.html for any
  *                path it doesn't recognise. Making that a copy of index.html
- *                lets the router handle deep links like /AisleLedger/budget.
+ *                lets the router handle deep links like /the-wedding-edit/budget.
  *   .nojekyll  — stops Pages running the files through Jekyll, which would
  *                otherwise ignore any file or folder starting with an
  *                underscore.

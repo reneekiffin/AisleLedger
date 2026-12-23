@@ -3,13 +3,13 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
 /*
- * GitHub Pages serves a project repo from a subpath — /AisleLedger/ — not the
+ * GitHub Pages serves a project repo from a subpath — /the-wedding-edit/ — not the
  * domain root, so every asset URL, the manifest scope and the router basename
  * have to agree on it. Override for any other host:
  *
  *   BASE_PATH=/ npm run build
  */
-const base = process.env.BASE_PATH ?? '/AisleLedger/'
+const base = process.env.BASE_PATH ?? '/the-wedding-edit/'
 
 export default defineConfig({
   base,

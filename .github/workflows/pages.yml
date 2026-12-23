@@ -39,7 +39,11 @@ jobs:
 
       # Built here rather than deploying the committed docs/ folder, so the
       # live site can never be a stale build someone forgot to regenerate.
+      # The site lives at /<repo name>/, so take the path from the repo itself.
+      # Renaming the repo then needs no code change at all.
       - run: npm run build:pages
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/
 
       - uses: actions/configure-pages@v5
         with:

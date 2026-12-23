@@ -95,7 +95,7 @@ dropdown does that.)
 ### After that, publishing is pushing
 
 `.github/workflows/pages.yml` builds the app and deploys it on every push to
-the default branch. Live at `https://<your-username>.github.io/AisleLedger/`
+the default branch. Live at `https://<your-username>.github.io/the-wedding-edit/`
 about a minute later. Nothing to build or commit by hand.
 
 ### No-CI alternative
@@ -121,7 +121,7 @@ committed copy of the same output, there so the no-CI path above works.
 
 ### The two Pages-specific details
 
-**The subpath.** A project repo is served from `/AisleLedger/`, not the domain
+**The subpath.** A project repo is served from `/the-wedding-edit/`, not the domain
 root, so `base` in `vite.config.js` is set to match, and the manifest scope,
 service-worker scope and router basename all derive from it. If you rename the
 repo, change that one constant. For any other host that serves from the root:
@@ -130,7 +130,7 @@ repo, change that one constant. For any other host that serves from the root:
 BASE_PATH=/ npm run build
 ```
 
-**Deep links.** Pages has no rewrite rule, so `/AisleLedger/budget` isn't a real
+**Deep links.** Pages has no rewrite rule, so `/the-wedding-edit/budget` isn't a real
 file. `build:pages` writes a copy of `index.html` to `404.html`; Pages serves
 that for unknown paths, the app boots and routes to the right screen. It comes
 back with a 404 status code, which no one but a crawler will notice. Once the

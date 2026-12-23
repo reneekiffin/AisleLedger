@@ -86,8 +86,8 @@ repo. What protects the data is the security rules from step 2, not the key.
 
 In Supabase, open **Authentication**, then **URL Configuration**.
 
-- **Site URL:** `https://reneekiffin.github.io/AisleLedger/`
-- **Redirect URLs:** add `https://reneekiffin.github.io/AisleLedger/**`
+- **Site URL:** `https://reneekiffin.github.io/the-wedding-edit/`
+- **Redirect URLs:** add `https://reneekiffin.github.io/the-wedding-edit/**`
 
 If you ever move the app to your own domain, come back and change both.
 
@@ -166,7 +166,7 @@ A quick test before you share it:
 ## Day to day
 
 **Inviting a client.** More, Who has access, type their email, Add. Then send them
-the link: `https://reneekiffin.github.io/AisleLedger/`. Use the email they
+the link: `https://reneekiffin.github.io/the-wedding-edit/`. Use the email they
 will actually sign in with. If they use Google, that is their Google address.
 
 **Requests.** Anyone who signs in without an invitation can ask to be let in.

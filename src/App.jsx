@@ -25,6 +25,7 @@ import Guests from './screens/phase2/Guests'
 import Checklist from './screens/phase2/Checklist'
 import Seating from './screens/phase2/Seating'
 import DayTimeline from './screens/phase2/DayTimeline'
+import DayDetails from './screens/phase2/DayDetails'
 import Moodboard from './screens/phase2/Moodboard'
 import WeddingParty from './screens/phase2/WeddingParty'
 
@@ -88,6 +89,7 @@ function Shell() {
         <Route path="/checklist" element={<Checklist />} />
         <Route path="/seating" element={<Seating />} />
         <Route path="/timeline" element={<DayTimeline />} />
+        <Route path="/details" element={<DayDetails />} />
         <Route path="/moodboard" element={<Moodboard />} />
         <Route path="/party" element={<WeddingParty />} />
         <Route path="*" element={<Navigate to="/" replace />} />

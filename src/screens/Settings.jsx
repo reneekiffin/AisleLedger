@@ -82,7 +82,7 @@ function WeddingDetails({ wedding, weddingId }) {
 function ThemePicker({ wedding, weddingId }) {
   const track = useTrackedAction()
   return (
-    <div className="grid grid-cols-3 gap-3">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       {THEMES.map((theme) => {
         const active = wedding.theme === theme.id
         return (

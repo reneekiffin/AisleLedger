@@ -622,6 +622,32 @@ export async function addTable(weddingId, { name, capacity = 8 }) {
   return id
 }
 
+/**
+ * Add several numbered tables in one go: "Table 4", "Table 5", …
+ * Numbering carries on from the highest "Table N" already there, so adding
+ * more later never produces two tables with the same number.
+ */
+export async function addTables(weddingId, count, capacity = 8) {
+  const howMany = Math.min(Math.max(Math.floor(Number(count) || 0), 0), 60)
+  if (!howMany) return []
+  const existing = await db.seatingTables.where('weddingId').equals(weddingId).toArray()
+  const highest = existing.reduce((max, table) => {
+    const match = /^table\s+(\d+)$/i.exec(String(table.name || '').trim())
+    return match ? Math.max(max, Number(match[1])) : max
+  }, 0)
+  const nextOrder = existing.reduce((max, table) => Math.max(max, (table.order ?? 0) + 1), 0)
+  const rows = Array.from({ length: howMany }, (_, index) => ({
+    id: uid(),
+    weddingId,
+    name: `Table ${highest + index + 1}`,
+    capacity: Number(capacity) || 8,
+    order: nextOrder + index,
+  }))
+  await db.seatingTables.bulkAdd(rows)
+  await touch(weddingId)
+  return rows.map((row) => row.id)
+}
+
 export async function updateTable(id, changes) {
   const table = await db.seatingTables.get(id)
   if (!table) return

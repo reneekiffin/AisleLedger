@@ -4,41 +4,62 @@ import { useCloud } from '../cloud/CloudProvider'
 import { Screen } from '../components/Screen'
 import { Card } from '../components/ui/Card'
 import { ChevronIcon, RingsIcon } from '../components/nav/Icons'
+import {
+  AccountIcon,
+  ChecklistIcon,
+  ClockIcon,
+  DownloadIcon,
+  GuestListIcon,
+  HeartIcon,
+  LockIcon,
+  PhoneIcon,
+  PinIcon,
+  SeatingIcon,
+  ShieldIcon,
+  SlidersIcon,
+  SwatchIcon,
+} from '../components/nav/PlanIcons'
 import { useInstallPrompt } from '../hooks/useInstallPrompt'
 import { formatMoney } from '../lib/money'
 import { countdown } from '../lib/dates'
 
 const PHASE_TWO = [
-  { to: '/guests', title: 'Guest list', body: 'Import from another app, RSVPs, meals and parties' },
-  { to: '/party', title: 'Wedding party', body: 'Who stands with you, and where to buy their outfits' },
-  { to: '/checklist', title: '12-month checklist', body: 'Auto-built from your wedding date' },
-  { to: '/seating', title: 'Seating chart', body: 'Tables, capacity and who sits where' },
-  { to: '/timeline', title: 'Wedding-day timeline', body: 'Hour by hour on the day' },
-  { to: '/moodboard', title: 'Moodboard', body: 'Colours, fonts and inspiration' },
+  { icon: GuestListIcon, to: '/guests', title: 'Guest list', body: 'Import from another app, RSVPs, meals and parties' },
+  { icon: HeartIcon, to: '/party', title: 'Wedding party', body: 'Who stands with you, and where to buy their outfits' },
+  { icon: ChecklistIcon, to: '/checklist', title: '12-month checklist', body: 'Auto-built from your wedding date' },
+  { icon: SeatingIcon, to: '/seating', title: 'Seating chart', body: 'Tables, capacity and who sits where' },
+  { icon: ClockIcon, to: '/timeline', title: 'Wedding-day timeline', body: 'Hour by hour on the day' },
+  { icon: PinIcon, to: '/details', title: 'Day details & guest message', body: 'Venues, map pins, arrival times and a text to send guests' },
+  { icon: SwatchIcon, to: '/moodboard', title: 'Moodboard', body: 'Colours, fonts and inspiration' },
 ]
 
 const APP = [
-  { to: '/settings#backups', title: 'Back up your data', body: 'Export a copy, or restore one onto a new phone' },
-  { to: '/settings', title: 'Settings', body: 'Wedding details, theme, reminders' },
-  { to: '/install', title: 'Install on your phone', body: 'Add The Wedding Edit to your home screen' },
-  { to: '/privacy', title: 'Privacy', body: 'What we collect (nothing)' },
+  { icon: DownloadIcon, to: '/settings#backups', title: 'Back up your data', body: 'Export a copy, or restore one onto a new phone' },
+  { icon: SlidersIcon, to: '/settings', title: 'Settings', body: 'Wedding details, theme, reminders' },
+  { icon: PhoneIcon, to: '/install', title: 'Install on your phone', body: 'Add The Wedding Edit to your home screen' },
+  { icon: LockIcon, to: '/privacy', title: 'Privacy', body: 'What we collect (nothing)' },
 ]
 
 /** The same list once accounts are on: backups become a side door, not the main one. */
 const APP_WITH_ACCOUNT = [
-  { to: '/settings#account', title: 'Your account', body: 'Sign out, syncing, delete your account' },
-  { to: '/settings', title: 'Settings', body: 'Wedding details, theme, reminders' },
-  { to: '/install', title: 'Install on your phone', body: 'Add The Wedding Edit to your home screen' },
-  { to: '/settings#backups', title: 'Export a copy', body: 'Download everything as a file' },
-  { to: '/privacy', title: 'Privacy', body: 'What is stored, and where' },
+  { icon: AccountIcon, to: '/settings#account', title: 'Your account', body: 'Sign out, syncing, delete your account' },
+  { icon: SlidersIcon, to: '/settings', title: 'Settings', body: 'Wedding details, theme, reminders' },
+  { icon: PhoneIcon, to: '/install', title: 'Install on your phone', body: 'Add The Wedding Edit to your home screen' },
+  { icon: DownloadIcon, to: '/settings#backups', title: 'Export a copy', body: 'Download everything as a file' },
+  { icon: LockIcon, to: '/privacy', title: 'Privacy', body: 'What is stored, and where' },
 ]
 
-function LinkRow({ to, title, body }) {
+function LinkRow({ to, title, body, icon: Icon }) {
   return (
     <Link
       to={to}
       className="flex items-center gap-3 px-4 py-3.5 transition-colors focus-ring active:bg-sunken"
     >
+      {Icon && (
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-deep">
+          <Icon width={21} height={21} />
+        </span>
+      )}
       <div className="min-w-0 flex-1">
         <p className="font-medium">{title}</p>
         <p className="mt-0.5 text-sm text-muted">{body}</p>
@@ -97,7 +118,7 @@ export default function More() {
         <section className="mt-7">
           <h2 className="mb-2.5 px-1 text-sm font-medium text-muted">Owner</h2>
           <div className="card divide-y divide-line overflow-hidden p-0">
-            <LinkRow to="/admin" title="Who has access" body="Invite people, approve requests, remove access" />
+            <LinkRow icon={ShieldIcon} to="/admin" title="Who has access" body="Invite people, approve requests, remove access" />
           </div>
         </section>
       )}

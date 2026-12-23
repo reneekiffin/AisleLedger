@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useWedding, useWeddingTable } from '../../state/WeddingProvider'
 import { useTrackedAction } from '../../hooks/useAutosave'
 import { Screen } from '../../components/Screen'
@@ -19,13 +20,26 @@ const RSVP = [
   { value: 'maybe', label: 'Maybe' },
 ]
 
-function GuestSheet({ open, onClose, onSubmit, parties }) {
-  const [form, setForm] = useState({ name: '', party: '', rsvp: 'pending', mealChoice: '' })
+/** Add a guest, or — when `guest` is passed — edit that guest's details. */
+function GuestSheet({ open, onClose, onSubmit, parties, tables = [], seatCounts = new Map(), guest = null }) {
+  const blank = { name: '', party: '', rsvp: 'pending', mealChoice: '', tableId: '' }
+  const [form, setForm] = useState(blank)
   const [seeded, setSeeded] = useState(false)
+  const editing = Boolean(guest)
 
   if (open && !seeded) {
     setSeeded(true)
-    setForm({ name: '', party: '', rsvp: 'pending', mealChoice: '' })
+    setForm(
+      guest
+        ? {
+            name: guest.name || '',
+            party: guest.party || '',
+            rsvp: guest.rsvp || 'pending',
+            mealChoice: guest.mealChoice || '',
+            tableId: guest.tableId || '',
+          }
+        : blank,
+    )
   }
   if (!open && seeded) setSeeded(false)
 
@@ -35,18 +49,18 @@ function GuestSheet({ open, onClose, onSubmit, parties }) {
     <Sheet
       open={open}
       onClose={onClose}
-      title="Add a guest"
+      title={editing ? 'Edit guest' : 'Add a guest'}
       footer={
         <div className="pb-1">
           <Button
             full
             disabled={!form.name.trim()}
             onClick={() => {
-              onSubmit(form)
+              onSubmit({ ...form, name: form.name.trim(), party: form.party.trim(), tableId: form.tableId || null })
               onClose()
             }}
           >
-            Add guest
+            {editing ? 'Save changes' : 'Add guest'}
           </Button>
         </div>
       }
@@ -85,6 +99,16 @@ function GuestSheet({ open, onClose, onSubmit, parties }) {
           value={form.mealChoice}
           onChange={(e) => set('mealChoice', e.target.value)}
         />
+        {tables.length > 0 && (
+          <SelectField label="Table" value={form.tableId} onChange={(e) => set('tableId', e.target.value)}>
+            <option value="">Not seated yet</option>
+            {tables.map((table) => (
+              <option key={table.id} value={table.id}>
+                {table.name} ({seatCounts.get(table.id) ?? 0} of {table.capacity} seated)
+              </option>
+            ))}
+          </SelectField>
+        )}
       </div>
     </Sheet>
   )
@@ -96,6 +120,7 @@ export default function Guests() {
   const tables = useWeddingTable(listTables) ?? []
   const track = useTrackedAction()
   const [adding, setAdding] = useState(false)
+  const [editing, setEditing] = useState(null)
   const [importing, setImporting] = useState(false)
   const [result, setResult] = useState('')
 
@@ -127,6 +152,24 @@ export default function Guests() {
     }
     return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b))
   }, [guests])
+
+  // Seating at a glance. Guests who declined don't need a seat, so they are
+  // left out — the same rule the Seating screen uses, so the numbers agree.
+  const seating = useMemo(() => {
+    const sorted = tables.slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+    const known = new Set(sorted.map((t) => t.id))
+    const perTable = new Map(sorted.map((t) => [t.id, 0]))
+    let seated = 0
+    let left = 0
+    for (const guest of guests) {
+      if (guest.rsvp === 'no') continue
+      if (guest.tableId && known.has(guest.tableId)) {
+        perTable.set(guest.tableId, perTable.get(guest.tableId) + 1)
+        seated += 1
+      } else left += 1
+    }
+    return { sorted, perTable, seated, left, names: new Map(sorted.map((t) => [t.id, t.name])) }
+  }, [guests, tables])
 
   const counts = useMemo(
     () => ({
@@ -167,6 +210,39 @@ export default function Guests() {
       </div>
       {result && <p className="mt-2 text-center text-sm text-muted">{result}</p>}
 
+      {guests.length > 0 && (
+        <Card className="mt-4">
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">Tables</p>
+              <p className="mt-0.5 text-sm text-muted">
+                {seating.sorted.length === 0
+                  ? 'No tables yet. Add them to start seating guests.'
+                  : `${seating.seated} seated · ${seating.left} left to seat`}
+              </p>
+            </div>
+            <Link
+              to="/seating"
+              className="tap shrink-0 rounded-xl bg-primary-soft px-3.5 py-2 text-sm font-medium text-primary-deep focus-ring"
+            >
+              {seating.sorted.length === 0 ? 'Add tables' : 'Organise'}
+            </Link>
+          </div>
+          {seating.sorted.length > 0 && (
+            <ul className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
+              {seating.sorted.map((table) => (
+                <li key={table.id} className="rounded-full bg-sunken px-3 py-1.5 text-sm">
+                  {table.name}{' '}
+                  <span className="tabular-nums text-muted">
+                    {seating.perTable.get(table.id)}/{table.capacity}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      )}
+
       {guests.length === 0 ? (
         <div className="mt-7">
           <EmptyState
@@ -191,12 +267,21 @@ export default function Guests() {
                 {members.map((guest) => (
                   <li key={guest.id}>
                     <Card className="flex items-center gap-3">
-                      <div className="min-w-0 flex-1">
+                      {/* The name is the way in to editing: tap it to change the
+                          name, party or meal choice. */}
+                      <button
+                        type="button"
+                        onClick={() => setEditing(guest)}
+                        aria-label={`Edit ${guest.name}`}
+                        className="min-w-0 flex-1 rounded-lg text-left focus-ring"
+                      >
                         <p className="truncate font-medium">{guest.name}</p>
-                        {guest.mealChoice && (
-                          <p className="mt-0.5 text-sm text-muted">{guest.mealChoice}</p>
-                        )}
-                      </div>
+                        <p className="mt-0.5 truncate text-sm text-muted">
+                          {guest.mealChoice ? `${guest.mealChoice} · ` : ''}
+                          {seating.names.has(guest.tableId) ? `${seating.names.get(guest.tableId)} · ` : ''}
+                          <span className="underline underline-offset-2">Edit</span>
+                        </p>
+                      </button>
                       <select
                         aria-label={`RSVP for ${guest.name}`}
                         value={guest.rsvp}
@@ -244,7 +329,22 @@ export default function Guests() {
         open={adding}
         onClose={() => setAdding(false)}
         parties={parties}
+        tables={seating.sorted}
+        seatCounts={seating.perTable}
         onSubmit={(guest) => track(() => addGuest(weddingId, guest))}
+      />
+
+      <GuestSheet
+        open={Boolean(editing)}
+        guest={editing}
+        onClose={() => setEditing(null)}
+        parties={parties}
+        tables={seating.sorted}
+        seatCounts={seating.perTable}
+        onSubmit={(changes) => {
+          const id = editing?.id
+          if (id) track(() => updateGuest(id, changes))
+        }}
       />
     </Screen>
   )

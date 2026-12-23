@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /*
-  Three themes, one set of tokens. `data-theme` is set on <html> from the
+  Four themes, one set of tokens. `data-theme` is set on <html> from the
   active wedding's saved theme (mirrored into localStorage so the very first
   paint is already correct — that flag is the only thing we keep outside
   IndexedDB).
@@ -39,6 +39,26 @@
   --viz-6: #425f31;
   --viz-7: #334c25;
   --viz-other: #b9b6ab;
+}
+
+/*
+  Category colours: identity, not magnitude. Eight fixed slots, handed out in
+  the order the categories are listed and never recycled; a ninth category and
+  beyond share the neutral "other" tone. The order is the colour-blind-safety
+  mechanism (each neighbour pair was checked), so don't shuffle it. Four of the
+  eight sit under 3:1 on white, which is why a colour chip never appears
+  without the category's name beside it.
+*/
+:root {
+  --cat-1: #257de0;
+  --cat-2: #f47230;
+  --cat-3: #00b894;
+  --cat-4: #f2a600;
+  --cat-5: #ee7fac;
+  --cat-6: #008a17;
+  --cat-7: #6a4ce2;
+  --cat-8: #ec4647;
+  --cat-other: #b9b6ab;
 }
 
 [data-theme='blush'] {
@@ -93,6 +113,50 @@
   --viz-6: #6a5123;
   --viz-7: #54401b;
   --viz-other: #bcb4a2;
+}
+
+/* Noir: a luxe monochrome. Black ink on white, black buttons, and darker
+   secondary text and hairlines than the other themes, so everything reads at
+   higher contrast (body text 19:1, secondary text 7:1 on white). The one hue
+   kept is a deep red for warnings, because "overdue" must not look like
+   decoration. */
+[data-theme='noir'] {
+  --c-canvas: 250 250 250;
+  --c-surface: 255 255 255;
+  --c-sunken: 238 238 238;
+  --c-line: 201 201 201;
+  --c-ink: 10 10 10;
+  --c-muted: 84 84 84;
+  --c-primary: 17 17 17;
+  --c-primary-deep: 0 0 0;
+  --c-primary-soft: 232 232 232;
+  --c-accent: 64 64 64;
+  --c-accent-soft: 240 240 240;
+  --c-warn: 150 28 28;
+  --c-warn-soft: 250 228 228;
+  --c-good: 38 38 38;
+  --c-theme-meta: #111111;
+
+  /* Monochrome means no hues here either: neighbours alternate dark and
+     light so adjacent segments still separate, and the names do the rest. */
+  --cat-1: #141414;
+  --cat-2: #9a9a9a;
+  --cat-3: #474747;
+  --cat-4: #b8b8b8;
+  --cat-5: #2e2e2e;
+  --cat-6: #858585;
+  --cat-7: #5e5e5e;
+  --cat-8: #a8a8a8;
+  --cat-other: #d4d4d4;
+
+  --viz-1: #a3a3a3;
+  --viz-2: #8c8c8c;
+  --viz-3: #757575;
+  --viz-4: #5e5e5e;
+  --viz-5: #474747;
+  --viz-6: #303030;
+  --viz-7: #141414;
+  --viz-other: #c2c2c2;
 }
 
 html {

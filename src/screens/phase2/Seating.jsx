@@ -2,12 +2,22 @@ import { useMemo, useState } from 'react'
 import { useWedding, useWeddingTable } from '../../state/WeddingProvider'
 import { useTrackedAction } from '../../hooks/useAutosave'
 import { Screen } from '../../components/Screen'
-import { Card, EmptyState, Pill, SectionHeader } from '../../components/ui/Card'
+import { Card, EmptyState, Pill, StatTile } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
 import { Sheet } from '../../components/ui/Sheet'
 import { TextField } from '../../components/ui/Field'
 import { PlusIcon } from '../../components/nav/Icons'
-import { addTable, deleteTable, listGuests, listTables, updateGuest } from '../../db/repo'
+import {
+  addTable,
+  addTables,
+  deleteTable,
+  listGuests,
+  listTables,
+  updateGuest,
+  updateTable,
+} from '../../db/repo'
+
+const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`
 
 export default function Seating() {
   const { weddingId } = useWedding()
@@ -15,8 +25,10 @@ export default function Seating() {
   const guests = useWeddingTable(listGuests) ?? []
   const track = useTrackedAction()
   const [adding, setAdding] = useState(false)
+  const [editing, setEditing] = useState(null) // table being renamed / resized
   const [assigning, setAssigning] = useState(null) // table being filled
 
+  // Guests who declined don't need a seat, so they're left out of every count.
   const attending = useMemo(() => guests.filter((g) => g.rsvp !== 'no'), [guests])
   const unseated = useMemo(() => attending.filter((g) => !g.tableId), [attending])
   const byTable = useMemo(() => {
@@ -29,6 +41,10 @@ export default function Seating() {
     return map
   }, [attending])
 
+  const seatedCount = attending.length - unseated.length
+  const totalSeats = tables.reduce((sum, table) => sum + (Number(table.capacity) || 0), 0)
+  const seatsShort = Math.max(attending.length - totalSeats, 0)
+
   return (
     <Screen
       title="Seating"
@@ -37,7 +53,7 @@ export default function Seating() {
         <button
           type="button"
           onClick={() => setAdding(true)}
-          aria-label="Add table"
+          aria-label="Add tables"
           className="tap flex items-center justify-center rounded-full bg-primary text-white focus-ring"
         >
           <PlusIcon width={20} height={20} />
@@ -47,41 +63,66 @@ export default function Seating() {
       {tables.length === 0 ? (
         <EmptyState
           title="No tables yet"
-          body="Add tables with their capacity, then seat the guests who've said yes."
-          action={<Button onClick={() => setAdding(true)}>Add a table</Button>}
+          body="Add your tables (Table 1, Table 2, Table 3 and so on), then seat your guests. You'll see how many are at each table and how many are still left to seat."
+          action={<Button onClick={() => setAdding(true)}>Add tables</Button>}
         />
       ) : (
         <>
-          {unseated.length > 0 && (
-            <Card className="mb-5 bg-accent-soft/50">
-              <p className="text-sm font-medium">
-                {unseated.length} {unseated.length === 1 ? 'guest' : 'guests'} not seated yet
-              </p>
+          <div className="grid grid-cols-3 gap-3">
+            <StatTile label="Tables" value={tables.length} />
+            <StatTile label="Seated" value={seatedCount} tone="primary" />
+            <StatTile label="Left to seat" value={unseated.length} tone={unseated.length ? 'muted' : 'primary'} />
+          </div>
+
+          <p className="mt-3 text-center text-sm text-muted">
+            {plural(totalSeats, 'seat')} across {plural(tables.length, 'table')} for{' '}
+            {plural(attending.length, 'guest')}
+            {seatsShort > 0 ? `. You need ${plural(seatsShort, 'more seat')}.` : '.'}
+          </p>
+
+          {unseated.length > 0 ? (
+            <Card className="mt-4 bg-accent-soft/50">
+              <p className="text-sm font-medium">{plural(unseated.length, 'guest')} left to seat</p>
               <p className="mt-0.5 text-sm text-muted">
                 {unseated.slice(0, 6).map((g) => g.name).join(', ')}
                 {unseated.length > 6 ? '…' : ''}
               </p>
             </Card>
+          ) : (
+            attending.length > 0 && (
+              <Card className="mt-4 bg-primary-soft">
+                <p className="text-sm font-medium text-primary-deep">Everyone has a seat.</p>
+              </Card>
+            )
           )}
 
-          <ul className="space-y-3">
+          <ul className="mt-5 space-y-3">
             {tables
               .slice()
-              .sort((a, b) => a.order - b.order)
+              .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
               .map((table) => {
                 const seated = byTable.get(table.id) ?? []
-                const full = seated.length >= table.capacity
+                const capacity = Number(table.capacity) || 0
+                const left = capacity - seated.length
                 return (
                   <li key={table.id}>
                     <Card>
                       <div className="flex items-center gap-3">
-                        <div className="min-w-0 flex-1">
+                        <button
+                          type="button"
+                          onClick={() => setEditing(table)}
+                          aria-label={`Edit ${table.name}`}
+                          className="min-w-0 flex-1 rounded-lg text-left focus-ring"
+                        >
                           <h3 className="truncate text-base font-medium">{table.name}</h3>
                           <p className="mt-0.5 text-sm text-muted">
-                            {seated.length} of {table.capacity} seats
+                            {seated.length} of {capacity} seated ·{' '}
+                            {left > 0 ? `${left} left` : left === 0 ? 'no seats left' : `${-left} over`} ·{' '}
+                            <span className="underline underline-offset-2">Edit</span>
                           </p>
-                        </div>
-                        {full && <Pill tone="booked">Full</Pill>}
+                        </button>
+                        {left === 0 && <Pill tone="booked">Full</Pill>}
+                        {left < 0 && <Pill tone="warn">Over</Pill>}
                         <button
                           type="button"
                           aria-label={`Delete ${table.name}`}
@@ -126,17 +167,36 @@ export default function Seating() {
         </>
       )}
 
-      <AddTableSheet
+      <AddTablesSheet
         open={adding}
         onClose={() => setAdding(false)}
-        onSubmit={(values) => track(() => addTable(weddingId, values))}
+        onSubmit={({ count, name, capacity }) =>
+          track(() =>
+            count === 1 && name.trim()
+              ? addTable(weddingId, { name, capacity })
+              : addTables(weddingId, count, capacity),
+          )
+        }
+      />
+
+      <EditTableSheet
+        table={editing}
+        onClose={() => setEditing(null)}
+        onSubmit={(changes) => {
+          const id = editing?.id
+          if (id) track(() => updateTable(id, changes))
+        }}
       />
 
       <Sheet
         open={!!assigning}
         onClose={() => setAssigning(null)}
         title={`Seat at ${assigning?.name ?? ''}`}
-        description={`${unseated.length} guest${unseated.length === 1 ? '' : 's'} to place`}
+        description={
+          assigning
+            ? `${(byTable.get(assigning.id) ?? []).length} of ${assigning.capacity} seated · ${plural(unseated.length, 'guest')} left to seat`
+            : ''
+        }
       >
         <ul className="space-y-2">
           {unseated.map((guest) => (
@@ -152,38 +212,107 @@ export default function Seating() {
             </li>
           ))}
         </ul>
+        {unseated.length === 0 && <p className="text-sm text-muted">Everyone is seated.</p>}
       </Sheet>
     </Screen>
   )
 }
 
-function AddTableSheet({ open, onClose, onSubmit }) {
+const digits = (value) => value.replace(/[^0-9]/g, '')
+
+function AddTablesSheet({ open, onClose, onSubmit }) {
+  const [count, setCount] = useState('1')
   const [name, setName] = useState('')
   const [capacity, setCapacity] = useState('8')
   const [seeded, setSeeded] = useState(false)
 
   if (open && !seeded) {
     setSeeded(true)
+    setCount('1')
     setName('')
     setCapacity('8')
   }
   if (!open && seeded) setSeeded(false)
 
+  const howMany = Math.min(Math.max(Number(count) || 0, 0), 60)
+
   return (
     <Sheet
       open={open}
       onClose={onClose}
-      title="Add a table"
+      title="Add tables"
       footer={
         <div className="pb-1">
           <Button
             full
+            disabled={howMany < 1}
             onClick={() => {
-              onSubmit({ name, capacity: Number(capacity) || 8 })
+              onSubmit({ count: howMany, name, capacity: Number(capacity) || 8 })
               onClose()
             }}
           >
-            Add table
+            {howMany > 1 ? `Add ${howMany} tables` : 'Add table'}
+          </Button>
+        </div>
+      }
+    >
+      <div className="space-y-5">
+        <TextField
+          label="How many tables"
+          inputMode="numeric"
+          value={count}
+          onChange={(e) => setCount(digits(e.target.value))}
+          hint="They're numbered for you: Table 1, Table 2, Table 3…"
+        />
+        <TextField
+          label="Seats at each table"
+          inputMode="numeric"
+          value={capacity}
+          onChange={(e) => setCapacity(digits(e.target.value))}
+        />
+        {howMany === 1 && (
+          <TextField
+            label="Name (optional)"
+            placeholder="Top table"
+            autoCapitalize="words"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            hint="Leave blank to use the next table number"
+          />
+        )}
+      </div>
+    </Sheet>
+  )
+}
+
+function EditTableSheet({ table, onClose, onSubmit }) {
+  const [name, setName] = useState('')
+  const [capacity, setCapacity] = useState('8')
+  const [seededFor, setSeededFor] = useState(null)
+
+  if (table && seededFor !== table.id) {
+    setSeededFor(table.id)
+    setName(table.name || '')
+    setCapacity(String(table.capacity ?? 8))
+  }
+  if (!table && seededFor) setSeededFor(null)
+
+  return (
+    <Sheet
+      open={Boolean(table)}
+      onClose={onClose}
+      title="Edit table"
+      footer={
+        <div className="pb-1">
+          <Button
+            full
+            disabled={!name.trim()}
+            onClick={() => {
+              onSubmit({ name: name.trim(), capacity: Number(capacity) || 8 })
+              onClose()
+            }}
+          >
+            Save changes
           </Button>
         </div>
       }
@@ -191,16 +320,15 @@ function AddTableSheet({ open, onClose, onSubmit }) {
       <div className="space-y-5">
         <TextField
           label="Name"
-          placeholder="Top table"
           autoCapitalize="words"
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
         <TextField
-          label="Capacity"
+          label="Seats"
           inputMode="numeric"
           value={capacity}
-          onChange={(e) => setCapacity(e.target.value.replace(/[^0-9]/g, ''))}
+          onChange={(e) => setCapacity(digits(e.target.value))}
         />
       </div>
     </Sheet>

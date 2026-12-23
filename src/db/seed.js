@@ -101,6 +101,7 @@ export const THEMES = [
   { id: 'sage', label: 'Sage', swatch: ['#7C8B72', '#C58F86', '#F7F5EF'] },
   { id: 'blush', label: 'Blush', swatch: ['#B57A72', '#7C8B72', '#FAF4F2'] },
   { id: 'ivory', label: 'Ivory', swatch: ['#94805C', '#A88D89', '#FBF9F4'] },
+  { id: 'noir', label: 'Noir', swatch: ['#111111', '#8C8C8C', '#FAFAFA'] },
 ]
 
 /**

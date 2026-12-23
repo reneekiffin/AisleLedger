@@ -103,3 +103,73 @@ export function buildTimelineIcs(wedding, entries, { defaultMinutes = 60 } = {})
   lines.push('END:VCALENDAR')
   return lines.map(fold).join('\r\n')
 }
+
+// ------------------------------------------------------------ Google Calendar
+
+/**
+ * A link that opens Google Calendar with a new event already filled in. The
+ * person just presses Save, in whichever Google account they're signed in to.
+ *
+ * Google has no link for adding several events at once, so there are two
+ * shapes: one event per moment, or the whole day as a single event with the
+ * running order written into its description (see googleCalendarDayUrl).
+ *
+ * Times are sent without a timezone, like the .ics file: 2pm means 2pm.
+ */
+export function googleCalendarUrl({ title, date, time, endTime, minutes = 60, details = '', location = '' }) {
+  if (!date || !time) return null
+  const start = localStamp(date, time)
+  const end = endTime && endTime > time ? localStamp(date, endTime) : localStamp(date, time, minutes)
+  const params = new URLSearchParams({ action: 'TEMPLATE', text: title || 'Wedding', dates: `${start}/${end}` })
+  if (details) params.set('details', details)
+  if (location) params.set('location', location)
+  return `https://calendar.google.com/calendar/render?${params.toString()}`
+}
+
+const orderedByTime = (entries) =>
+  entries
+    .filter((e) => e.time)
+    .slice()
+    .sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0))
+
+/** One link per moment, each running until the next begins. */
+export function googleCalendarMomentUrls(wedding, entries, { location = '', defaultMinutes = 60 } = {}) {
+  const ordered = orderedByTime(entries)
+  return ordered.map((entry, index) => ({
+    id: entry.id,
+    time: entry.time,
+    title: entry.title,
+    url: googleCalendarUrl({
+      title: entry.title,
+      date: wedding?.weddingDate,
+      time: entry.time,
+      endTime: ordered[index + 1]?.time,
+      minutes: defaultMinutes,
+      details: entry.note || '',
+      location,
+    }),
+  }))
+}
+
+/** The whole day as one event, first moment to an hour after the last. */
+export function googleCalendarDayUrl(wedding, entries, { location = '', formatTime = (t) => t } = {}) {
+  const ordered = orderedByTime(entries)
+  if (!ordered.length || !wedding?.weddingDate) return null
+  const first = ordered[0]
+  const last = ordered[ordered.length - 1]
+  const [hh, mm] = last.time.split(':').map(Number)
+  const lastMinutes = hh * 60 + mm
+  const [fh, fm] = first.time.split(':').map(Number)
+  const span = Math.max(lastMinutes - (fh * 60 + fm) + 60, 60)
+  const details = ordered
+    .map((e) => `${formatTime(e.time)}  ${e.title}${e.note ? ` (${e.note})` : ''}`)
+    .join('\n')
+  return googleCalendarUrl({
+    title: `${wedding.coupleNames || 'Our'} wedding day`,
+    date: wedding.weddingDate,
+    time: first.time,
+    minutes: span,
+    details,
+    location,
+  })
+}

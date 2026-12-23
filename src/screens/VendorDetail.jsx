@@ -326,6 +326,9 @@ export default function VendorDetail() {
               No installments yet. Add the deposit, mid-payment and final balance so they show up in your
               timeline and reminders.
             </p>
+            <Button className="mt-3" variant="soft" full onClick={() => setScheduling(true)}>
+              Add an installment
+            </Button>
           </Card>
         ) : (
           <ul className="space-y-2.5">
@@ -357,6 +360,11 @@ export default function VendorDetail() {
                 </Card>
               </li>
             ))}
+            <li>
+              <Button variant="soft" full onClick={() => setScheduling(true)}>
+                Add another installment
+              </Button>
+            </li>
           </ul>
         )}
       </section>

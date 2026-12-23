@@ -14,7 +14,9 @@ import {
   seedDayTimeline,
   updateTimelineEntry,
 } from '../../db/repo'
-import { buildTimelineIcs } from '../../lib/ics'
+import { Link } from 'react-router-dom'
+import { buildTimelineIcs, googleCalendarDayUrl, googleCalendarMomentUrls } from '../../lib/ics'
+import { dayDetailsOf, formatClock, mainLocation } from '../../lib/guestMessage'
 import { shareTextFile } from '../../lib/share'
 import { buildTimelineShare, encodeShare, isTooLong, shareLink, shareUrl } from '../../lib/sharelink'
 import { formatLongDate } from '../../lib/dates'
@@ -25,6 +27,7 @@ export default function DayTimeline() {
   const track = useTrackedAction()
   const [adding, setAdding] = useState(false)
   const [note, setNote] = useState('')
+  const [googling, setGoogling] = useState(false)
 
   const addToCalendar = async () => {
     try {
@@ -132,8 +135,11 @@ export default function DayTimeline() {
         <section className="mt-7">
           <SectionHeader title="Share the day" hint="For the party, the vendors, anyone" />
           <div className="flex flex-col gap-2.5">
+            <Button full variant="secondary" onClick={() => setGoogling(true)}>
+              Add to Google Calendar
+            </Button>
             <Button full variant="secondary" onClick={addToCalendar}>
-              Add to calendar (.ics)
+              Download calendar file (.ics)
             </Button>
             <Button full variant="secondary" onClick={sharePlan}>
               Share as a link
@@ -141,11 +147,35 @@ export default function DayTimeline() {
           </div>
           {note && <p className="mt-2 text-center text-sm text-muted">{note}</p>}
           <p className="mt-3 text-center text-xs leading-relaxed text-muted">
-            The calendar file adds every moment as an event. The link carries a read-only copy
+            The calendar file adds every moment as an event and works with Apple Calendar, Outlook
+            and Google Calendar. The link carries a read-only copy
             inside it — nothing is uploaded, but anyone with the link can open it.
           </p>
         </section>
       )}
+
+      {ordered.length > 0 && (
+        <Link
+          to="/details"
+          className="card mt-5 flex items-center gap-3 p-4 focus-ring active:bg-sunken"
+        >
+          <div className="min-w-0 flex-1">
+            <p className="font-medium">Day details and guest message</p>
+            <p className="mt-0.5 text-sm text-muted">
+              Venues, map pins and arrival times, ready to text to guests
+            </p>
+          </div>
+          <span aria-hidden="true" className="text-muted">›</span>
+        </Link>
+      )}
+
+      <GoogleCalendarSheet
+        open={googling}
+        onClose={() => setGoogling(false)}
+        wedding={wedding}
+        entries={ordered}
+        onDownload={addToCalendar}
+      />
 
       <AddMomentSheet
         open={adding}
@@ -205,6 +235,73 @@ function AddMomentSheet({ open, onClose, onSubmit }) {
           onChange={(e) => set('note', e.target.value)}
         />
       </div>
+    </Sheet>
+  )
+}
+
+/**
+ * Google Calendar can only be handed one event per link, so this offers both
+ * useful shapes: the whole day as a single event (one tap), or the moments one
+ * at a time. The .ics file remains the way to add everything as separate
+ * events in one go.
+ */
+function GoogleCalendarSheet({ open, onClose, wedding, entries, onDownload }) {
+  const location = mainLocation(dayDetailsOf(wedding))
+  const hasDate = Boolean(wedding?.weddingDate)
+  const dayUrl = hasDate ? googleCalendarDayUrl(wedding, entries, { location, formatTime: formatClock }) : null
+  const moments = hasDate ? googleCalendarMomentUrls(wedding, entries, { location }) : []
+
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title="Add to Google Calendar"
+      description="Each link opens Google Calendar with the event filled in. Press Save there."
+    >
+      {!hasDate ? (
+        <p className="text-sm text-muted">Add your wedding date in Settings first, so the events have a day to land on.</p>
+      ) : (
+        <div className="space-y-5 pb-2">
+          <div>
+            <Button as="a" href={dayUrl} target="_blank" rel="noreferrer" full>
+              Add the whole day as one event
+            </Button>
+            <p className="mt-2 text-sm text-muted">
+              One event from the first moment to the last, with the full running order in its notes.
+            </p>
+          </div>
+
+          <div>
+            <p className="eyebrow mb-2">Or add moments one at a time</p>
+            <ul className="card divide-y divide-line overflow-hidden p-0">
+              {moments.map((moment) => (
+                <li key={moment.id}>
+                  <a
+                    href={moment.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center gap-3 px-4 py-3 focus-ring active:bg-sunken"
+                  >
+                    <span className="w-20 shrink-0 tabular-nums text-muted">{formatClock(moment.time)}</span>
+                    <span className="min-w-0 flex-1 truncate">{moment.title}</span>
+                    <span className="shrink-0 text-sm font-medium text-primary-deep">Add</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <p className="text-sm text-muted">
+              Want every moment as its own event in one go? Download the calendar file, then in Google
+              Calendar on a computer choose Settings, Import and export, and pick the file.
+            </p>
+            <Button className="mt-2.5" variant="secondary" full onClick={onDownload}>
+              Download calendar file (.ics)
+            </Button>
+          </div>
+        </div>
+      )}
     </Sheet>
   )
 }

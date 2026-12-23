@@ -1,7 +1,7 @@
 export const THEME_STORAGE_KEY = 'aisle-ledger:theme'
-export const VALID_THEMES = ['sage', 'blush', 'ivory']
+export const VALID_THEMES = ['sage', 'blush', 'ivory', 'noir']
 
-const META_COLOURS = { sage: '#7C8B72', blush: '#B57A72', ivory: '#94805C' }
+const META_COLOURS = { sage: '#7C8B72', blush: '#B57A72', ivory: '#94805C', noir: '#111111' }
 
 /**
  * The theme id is the one piece of state kept in localStorage: it has to be

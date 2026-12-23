@@ -9,6 +9,7 @@ import { Button } from '../components/ui/Button'
 import { Sheet, ConfirmSheet } from '../components/ui/Sheet'
 import { CurrencyField, TextField, Toggle } from '../components/ui/Field'
 import { ChevronIcon, PlusIcon } from '../components/nav/Icons'
+import { categoryIcon } from '../components/nav/PlanIcons'
 import { formatMoney, parseMoney } from '../lib/money'
 import { addCategory, deleteCategory, updateCategory, updateWedding } from '../db/repo'
 
@@ -165,6 +166,81 @@ function GuestCountSheet({ open, onClose, wedding, currency, perHeadCount, onSav
   )
 }
 
+/** How many categories get a colour of their own before the rest share one. */
+const COLOUR_SLOTS = 8
+
+/**
+ * A category's colour follows the category (its place in the list), never how
+ * big its budget happens to be, so re-pricing something doesn't repaint it.
+ */
+function categoryColour(category, index) {
+  return category.id && index < COLOUR_SLOTS ? `var(--cat-${index + 1})` : 'var(--cat-other)'
+}
+
+/**
+ * "Where the budget goes": one bar, split by how much each category is
+ * allocated, with the legend directly underneath so no colour stands alone.
+ */
+function AllocationBar({ rollups, currency }) {
+  const total = rollups.reduce((sum, r) => sum + Math.max(r.budget, 0), 0)
+  if (total <= 0) return null
+
+  const named = []
+  let otherAmount = 0
+  let otherCount = 0
+  rollups.forEach((rollup, index) => {
+    if (rollup.budget <= 0) return
+    if (rollup.category.id && index < COLOUR_SLOTS) {
+      named.push({ key: rollup.category.id, name: rollup.category.name, amount: rollup.budget, colour: categoryColour(rollup.category, index) })
+    } else {
+      otherAmount += rollup.budget
+      otherCount += 1
+    }
+  })
+  const parts = otherAmount > 0
+    ? [...named, { key: '__other', name: otherCount === 1 ? 'Other' : `${otherCount} others`, amount: otherAmount, colour: 'var(--cat-other)' }]
+    : named
+  const pct = (amount) => (amount / total) * 100
+  const label = (amount) => {
+    const value = pct(amount)
+    return value > 0 && value < 1 ? '<1%' : `${Math.round(value)}%`
+  }
+
+  return (
+    <Card className="mb-4">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="eyebrow">Where the budget goes</p>
+        <p className="text-sm tabular-nums text-muted">{formatMoney(total, currency)} allocated</p>
+      </div>
+
+      <div
+        className="mt-3 flex h-4 w-full gap-[2px] overflow-hidden rounded-full"
+        role="img"
+        aria-label={`Budget split: ${parts.map((p) => `${p.name} ${label(p.amount)}`).join(', ')}`}
+      >
+        {parts.map((part) => (
+          <div
+            key={part.key}
+            title={`${part.name}: ${formatMoney(part.amount, currency)} (${label(part.amount)})`}
+            className="h-full min-w-[3px]"
+            style={{ width: `${pct(part.amount)}%`, background: part.colour }}
+          />
+        ))}
+      </div>
+
+      <ul className="mt-3.5 grid grid-cols-2 gap-x-4 gap-y-1.5">
+        {parts.map((part) => (
+          <li key={part.key} className="flex min-w-0 items-center gap-2 text-sm">
+            <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: part.colour }} />
+            <span className="min-w-0 flex-1 truncate">{part.name}</span>
+            <span className="shrink-0 tabular-nums text-muted">{label(part.amount)}</span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
+}
+
 export default function Budget() {
   const { wedding, weddingId, currency, allRollups, totals, categories } = useWedding()
   const track = useTrackedAction()
@@ -240,7 +316,7 @@ export default function Budget() {
       )}
 
       <section className="mt-7">
-        <SectionHeader title="By category" hint="Budget vs contract vs paid" />
+        <SectionHeader title="By category" hint="What each one is allocated, contracted and paid" />
 
         {allRollups.length === 0 ? (
           <EmptyState
@@ -249,55 +325,76 @@ export default function Budget() {
             action={<Button onClick={() => setEditing('__new')}>Add your first category</Button>}
           />
         ) : (
+          <>
+          <AllocationBar rollups={allRollups} currency={currency} />
           <ul className="space-y-3">
-            {allRollups.map((rollup) => {
+            {allRollups.map((rollup, index) => {
               const { category } = rollup
+              const colour = categoryColour(category, index)
+              const share = totals.allocated > 0 ? (rollup.budget / totals.allocated) * 100 : 0
+              const Icon = categoryIcon(category.name)
               return (
                 <li key={category.id ?? '__none'}>
-                  <Card className={rollup.overBudget ? 'border-warn/40 bg-warn-soft/30' : ''}>
+                  <Card
+                    className={`relative overflow-hidden pl-5 ${rollup.overBudget ? 'border-warn/40 bg-warn-soft/30' : ''}`}
+                  >
+                    {/* The category's colour, as a spine down the card's edge. */}
+                    <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5" style={{ background: colour }} />
+
                     <div className="flex items-start gap-3">
+                      {/* Tinted with the category colour; the icon itself stays in ink. */}
+                      <span
+                        aria-hidden="true"
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-ink"
+                        style={{ background: `color-mix(in srgb, ${colour} 20%, transparent)` }}
+                      >
+                        <Icon width={21} height={21} />
+                      </span>
                       <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="truncate text-base font-medium">{category.name}</h3>
+                        <h3 className="font-serif text-lg leading-snug">{category.name}</h3>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-2">
                           {category.isPerHead && (
                             <Pill tone="considering">
                               {formatMoney(category.perHeadRate ?? 0, currency)} a head
                             </Pill>
                           )}
                           {rollup.overBudget && <Pill tone="warn">Over budget</Pill>}
+                          <span className="text-sm text-muted">
+                            {rollup.bookedCount} booked
+                            {rollup.consideringCount > 0 ? ` · ${rollup.consideringCount} considering` : ''}
+                          </span>
                         </div>
-                        <p className="mt-1 text-sm text-muted">
-                          {rollup.bookedCount} booked
-                          {rollup.consideringCount > 0 ? ` · ${rollup.consideringCount} considering` : ''}
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <p className="font-serif text-2xl leading-none tabular-nums">
+                          {formatMoney(rollup.budget, currency)}
+                        </p>
+                        <p className="mt-1.5 text-xs text-muted">
+                          {share > 0 && share < 1 ? '<1' : Math.round(share)}% of budget
                         </p>
                       </div>
-                      {category.id && (
-                        <button
-                          type="button"
-                          onClick={() => setEditing(category)}
-                          className="tap shrink-0 rounded-lg px-2 text-sm font-medium text-primary-deep focus-ring"
-                        >
-                          Edit
-                        </button>
-                      )}
                     </div>
 
-                    <dl className="mt-3.5 grid grid-cols-3 gap-2 border-y border-line py-3 text-center">
+                    <dl className="mt-3.5 grid grid-cols-3 gap-2 rounded-xl bg-sunken px-3 py-2.5">
                       <div>
-                        <dt className="text-[11px] text-muted">Budget</dt>
-                        <dd className="mt-0.5 tabular-nums">{formatMoney(rollup.budget, currency)}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-[11px] text-muted">Contract</dt>
+                        <dt className="text-[11px] uppercase tracking-wide text-muted">Contract</dt>
                         <dd
-                          className={`mt-0.5 tabular-nums ${rollup.overBudget ? 'font-medium text-warn' : ''}`}
+                          className={`mt-0.5 font-medium tabular-nums ${rollup.overBudget ? 'text-warn' : ''}`}
                         >
                           {formatMoney(rollup.contract, currency)}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-[11px] text-muted">Paid</dt>
-                        <dd className="mt-0.5 tabular-nums">{formatMoney(rollup.paid, currency)}</dd>
+                        <dt className="text-[11px] uppercase tracking-wide text-muted">Paid</dt>
+                        <dd className="mt-0.5 font-medium tabular-nums">{formatMoney(rollup.paid, currency)}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-[11px] uppercase tracking-wide text-muted">
+                          {rollup.variance >= 0 ? 'Left' : 'Over by'}
+                        </dt>
+                        <dd className={`mt-0.5 font-medium tabular-nums ${rollup.variance < 0 ? 'text-warn' : ''}`}>
+                          {formatMoney(Math.abs(rollup.variance), currency)}
+                        </dd>
                       </div>
                     </dl>
 
@@ -309,26 +406,29 @@ export default function Budget() {
                       />
                     </div>
 
-                    <div className="mt-3.5 flex items-center justify-between gap-3">
-                      <p className="text-sm text-muted">
-                        {rollup.variance >= 0
-                          ? `${formatMoney(rollup.variance, currency)} left in this category`
-                          : `${formatMoney(-rollup.variance, currency)} over`}
-                      </p>
-                      {category.id && (
+                    {category.id && (
+                      <div className="mt-3 flex items-center justify-between gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setEditing(category)}
+                          className="tap rounded-lg text-sm font-medium text-primary-deep focus-ring"
+                        >
+                          Edit budget
+                        </button>
                         <Link
                           to={`/categories/${category.id}/compare`}
                           className="tap flex items-center rounded-lg text-sm font-medium text-primary-deep focus-ring"
                         >
-                          Compare <ChevronIcon width={18} height={18} />
+                          Compare vendors <ChevronIcon width={18} height={18} />
                         </Link>
-                      )}
-                    </div>
+                      </div>
+                    )}
                   </Card>
                 </li>
               )
             })}
           </ul>
+          </>
         )}
       </section>
 

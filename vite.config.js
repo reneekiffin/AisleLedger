@@ -52,7 +52,7 @@ export default defineConfig({
       },
       workbox: {
         // Precache the whole app shell so the app boots with no network at all.
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2}'],
         navigateFallback: `${base}index.html`,
         // Adds the notificationclick handler to the generated worker.
         importScripts: [`${base}sw-notifications.js`],

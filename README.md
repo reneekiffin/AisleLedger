@@ -1,4 +1,4 @@
-# Aisle Ledger
+# The Wedding Edit
 
 A mobile-first wedding budget planner that installs to your home screen, works
 with no signal, and keeps every number on your own device.
@@ -267,7 +267,7 @@ render, so totals can't drift out of sync with the payments behind them.
 
 ## Privacy
 
-There's a `/privacy` page in the app saying this, in full: Aisle Ledger
+There's a `/privacy` page in the app saying this, in full: The Wedding Edit
 collects nothing, transmits nothing, and has no analytics, cookies, or
 third-party scripts. Your data is written to this browser's IndexedDB on this
 device and never leaves it.

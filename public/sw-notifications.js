@@ -1,7 +1,7 @@
 /*
  * Imported into the generated Workbox service worker (see vite.config.js →
  * workbox.importScripts). Handles taps on payment reminders: focus an open
- * Aisle Ledger window if there is one, otherwise open the app.
+ * The Wedding Edit window if there is one, otherwise open the app.
  */
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()

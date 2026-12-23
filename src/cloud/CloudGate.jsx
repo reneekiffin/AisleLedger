@@ -85,7 +85,7 @@ function SignIn() {
   return (
     <Frame>
       <RingsIcon width={44} height={44} className="text-primary" />
-      <h1 className="mt-5 text-3xl leading-tight">Welcome to Aisle Ledger</h1>
+      <h1 className="mt-5 text-3xl leading-tight">Welcome to The Wedding Edit</h1>
       <p className="mt-2 text-muted">
         Sign in to open your planner. Everything you add is saved to your account, so it's there on
         your phone, your laptop, or anywhere else you sign in.

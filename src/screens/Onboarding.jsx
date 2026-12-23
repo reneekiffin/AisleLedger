@@ -74,7 +74,7 @@ export default function Onboarding() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2 text-primary">
           <RingsIcon width={26} height={26} />
-          <span className="font-serif text-lg text-ink">Aisle Ledger</span>
+          <span className="font-serif text-lg text-ink">The Wedding Edit</span>
         </div>
         {hasAnyWedding && (
           <button

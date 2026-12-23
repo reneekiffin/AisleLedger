@@ -232,7 +232,7 @@ function BackupSection() {
           <p className="mt-1 text-sm leading-relaxed text-muted">
             {cloudEnabled
               ? 'Your planner is already saved to your account. Exporting is optional: it gives you a file of everything, to keep or to bring into another account.'
-              : "Aisle Ledger has no account and no server. Everything is stored in this browser's own storage. Clearing site data, uninstalling the app or losing the device loses the ledger with it — so export a backup every so often and keep it somewhere safe."}
+              : "The Wedding Edit has no account and no server. Everything is stored in this browser's own storage. Clearing site data, uninstalling the app or losing the device loses the ledger with it — so export a backup every so often and keep it somewhere safe."}
           </p>
         </div>
 
@@ -400,7 +400,7 @@ export default function Settings() {
         </Button>
       </section>
 
-      <p className="mt-8 text-center text-xs text-muted">Aisle Ledger · schema v1</p>
+      <p className="mt-8 text-center text-xs text-muted">The Wedding Edit · schema v1</p>
 
       <ConfirmSheet
         open={confirmDelete}

@@ -90,7 +90,7 @@ export default function Dashboard() {
   const openTasks = thisMonthTasks.filter((t) => !t.done)
 
   return (
-    <Screen title="Dashboard" eyebrow="Aisle Ledger">
+    <Screen title="Dashboard" eyebrow="The Wedding Edit">
       <InstallBanner />
       <BackupReminder />
 

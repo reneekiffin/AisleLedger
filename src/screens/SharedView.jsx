@@ -34,7 +34,7 @@ export default function SharedView() {
     >
       <div className="flex items-center gap-2 text-primary">
         <RingsIcon width={24} height={24} />
-        <span className="font-serif text-base text-ink">Aisle Ledger</span>
+        <span className="font-serif text-base text-ink">The Wedding Edit</span>
       </div>
 
       {payload === undefined && <p className="mt-8 text-sm text-muted">Opening…</p>}

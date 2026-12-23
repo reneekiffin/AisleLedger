@@ -98,7 +98,7 @@ This is the fiddliest step, and you only do it once.
 1. Go to console.cloud.google.com and create a **new project** (any name).
 2. Open **APIs & Services**, then **OAuth consent screen** (Google may call it
    **Google Auth Platform**). Choose **External**. Fill in an app name such as
-   "Aisle Ledger" and your support email. You do not need to add any scopes.
+   "The Wedding Edit" and your support email. You do not need to add any scopes.
 3. On the same screen, set the publishing status to **In production**. If you
    leave it on Testing, only people you list by hand can sign in.
 4. Open **Credentials** (or **Clients**), create an **OAuth client ID**, and
@@ -124,7 +124,7 @@ People who do not use Google type their email and get a sign in code.
 
    ```html
    <h2>Your sign in code</h2>
-   <p>Enter this code in Aisle Ledger:</p>
+   <p>Enter this code in The Wedding Edit:</p>
    <p style="font-size: 28px; letter-spacing: 4px;"><strong>{{ .Token }}</strong></p>
    <p>Or, on the same device, <a href="{{ .ConfirmationURL }}">tap here to sign in</a>.</p>
    <p>If you did not ask for this, you can ignore this email.</p>

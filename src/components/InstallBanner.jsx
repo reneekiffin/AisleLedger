@@ -32,7 +32,7 @@ export function InstallBanner() {
   return (
     <div className="mb-4 flex items-start gap-3 rounded-2xl border border-primary/25 bg-primary-soft/60 p-3.5">
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium">Keep Aisle Ledger on your home screen</p>
+        <p className="text-sm font-medium">Keep The Wedding Edit on your home screen</p>
         <p className="mt-0.5 text-sm text-muted">
           {canPrompt
             ? 'Installs in a tap and works with no signal.'

@@ -20,7 +20,7 @@ const PHASE_TWO = [
 const APP = [
   { to: '/settings#backups', title: 'Back up your data', body: 'Export a copy, or restore one onto a new phone' },
   { to: '/settings', title: 'Settings', body: 'Wedding details, theme, reminders' },
-  { to: '/install', title: 'Install on your phone', body: 'Add Aisle Ledger to your home screen' },
+  { to: '/install', title: 'Install on your phone', body: 'Add The Wedding Edit to your home screen' },
   { to: '/privacy', title: 'Privacy', body: 'What we collect (nothing)' },
 ]
 
@@ -28,7 +28,7 @@ const APP = [
 const APP_WITH_ACCOUNT = [
   { to: '/settings#account', title: 'Your account', body: 'Sign out, syncing, delete your account' },
   { to: '/settings', title: 'Settings', body: 'Wedding details, theme, reminders' },
-  { to: '/install', title: 'Install on your phone', body: 'Add Aisle Ledger to your home screen' },
+  { to: '/install', title: 'Install on your phone', body: 'Add The Wedding Edit to your home screen' },
   { to: '/settings#backups', title: 'Export a copy', body: 'Download everything as a file' },
   { to: '/privacy', title: 'Privacy', body: 'What is stored, and where' },
 ]
@@ -103,7 +103,7 @@ export default function More() {
       )}
 
       <p className="mt-8 text-center text-xs text-muted">
-        {cloud.enabled ? `Aisle Ledger · signed in as ${cloud.email}` : 'Aisle Ledger · everything stays on this device'}
+        {cloud.enabled ? `The Wedding Edit · signed in as ${cloud.email}` : 'The Wedding Edit · everything stays on this device'}
       </p>
     </Screen>
   )

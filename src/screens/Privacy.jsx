@@ -11,7 +11,7 @@ import { cloudEnabled } from '../cloud/config'
 function DeviceOnly() {
   return (
     <Card className="space-y-4 text-sm leading-relaxed">
-      <p className="text-base font-medium">Aisle Ledger collects nothing and transmits nothing.</p>
+      <p className="text-base font-medium">The Wedding Edit collects nothing and transmits nothing.</p>
       <p className="text-muted">
         There is no account, no server and no database behind this app. Everything you enter — your
         names, your date, your budget, your vendors, their contact details, what you've paid — is

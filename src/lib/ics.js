@@ -74,7 +74,7 @@ export function buildTimelineIcs(wedding, entries, { defaultMinutes = 60 } = {})
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Aisle Ledger//Wedding Day Timeline//EN',
+    'PRODID:-//The Wedding Edit//Wedding Day Timeline//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     `X-WR-CALNAME:${escapeText(`${wedding.coupleNames} — wedding day`)}`,

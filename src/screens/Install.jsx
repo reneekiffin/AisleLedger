@@ -74,7 +74,7 @@ export default function Install() {
           <RingsIcon width={34} height={34} className="mx-auto text-primary" />
           <h2 className="mt-3 text-xl">You're all set</h2>
           <p className="mt-1.5 text-sm text-muted">
-            Aisle Ledger is running from your home screen and works with no signal.
+            The Wedding Edit is running from your home screen and works with no signal.
           </p>
         </Card>
       </Screen>
@@ -86,7 +86,7 @@ export default function Install() {
       <Card>
         <h2 className="text-xl">Keep it on your home screen</h2>
         <p className="mt-1.5 text-sm text-muted">
-          Installed, Aisle Ledger opens full-screen like any other app, loads instantly and works
+          Installed, The Wedding Edit opens full-screen like any other app, loads instantly and works
           with no signal at all — handy at a venue with no reception.
         </p>
       </Card>
@@ -101,7 +101,7 @@ export default function Install() {
             className="mt-4"
             onClick={async () => setOutcome(await promptInstall())}
           >
-            Install Aisle Ledger
+            Install The Wedding Edit
           </Button>
           {outcome === 'dismissed' && (
             <p className="mt-2.5 text-center text-sm text-muted">

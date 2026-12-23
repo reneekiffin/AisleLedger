@@ -63,7 +63,7 @@ async function shareBoard(items, title) {
   ctx.fillText(title, 48, 96)
   ctx.fillStyle = '#6E7268'
   ctx.font = '24px system-ui, sans-serif'
-  ctx.fillText('Aisle Ledger moodboard', 48, 140)
+  ctx.fillText('The Wedding Edit moodboard', 48, 140)
 
   let y = 190
   await Promise.all(

@@ -29,7 +29,7 @@ export function backupFilename(weddings = []) {
     weddings.length === 1
       ? weddings[0].coupleNames.replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase()
       : 'all-weddings'
-  return `aisle-ledger-${name || 'backup'}-${stamp}.json`
+  return `wedding-edit-${name || 'backup'}-${stamp}.json`
 }
 
 /**
@@ -45,7 +45,7 @@ export async function exportBackup() {
   let method = 'download'
   if (navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: 'Aisle Ledger backup' })
+      await navigator.share({ files: [file], title: 'The Wedding Edit: backup' })
       method = 'share'
     } catch (err) {
       // The user dismissing the share sheet is not a failure — but it also
@@ -92,10 +92,10 @@ export function parseBackup(text) {
     throw new Error("That file isn't valid JSON.")
   }
   if (data?.format !== BACKUP_FORMAT || !Array.isArray(data.weddings)) {
-    throw new Error("That doesn't look like an Aisle Ledger backup.")
+    throw new Error("That doesn't look like a Wedding Edit backup.")
   }
   if (Number(data.schemaVersion) > SCHEMA_VERSION) {
-    throw new Error('That backup was made by a newer version of Aisle Ledger. Update the app first.')
+    throw new Error('That backup was made by a newer version of The Wedding Edit. Update the app first.')
   }
   return upgradeBackup(data)
 }

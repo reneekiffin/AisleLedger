@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Aisle Ledger icon generator — zero dependencies.
+ * The Wedding Edit icon generator — zero dependencies.
  *
  * Draws the "two bands" mark (a pair of overlapping wedding rings) and writes
  * real PNGs with a hand-rolled encoder, so `npm run icons` works on a clean

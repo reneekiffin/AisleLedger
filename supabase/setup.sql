@@ -1,5 +1,5 @@
 -- ============================================================================
---  Aisle Ledger: accounts, invitation list and syncing
+--  The Wedding Edit: accounts, invitation list and syncing
 --
 --  Run this once in Supabase: SQL Editor > New query > paste > Run.
 --  It is safe to run again later; nothing is duplicated or wiped.

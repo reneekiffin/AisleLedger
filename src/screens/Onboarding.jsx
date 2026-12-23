@@ -8,7 +8,7 @@ import { useWedding } from '../state/WeddingProvider'
 import { useTrackedAction } from '../hooks/useAutosave'
 import { Button } from '../components/ui/Button'
 import { CurrencyField, SelectField, TextField, Toggle } from '../components/ui/Field'
-import { formatMoney, parseMoney } from '../lib/money'
+import { formatMoney, parseMoney, currencySymbol } from '../lib/money'
 import { todayISO } from '../lib/dates'
 import { RingsIcon } from '../components/nav/Icons'
 
@@ -30,13 +30,13 @@ export default function Onboarding() {
     currency: 'USD',
   })
   const [categories, setCategories] = useState(() =>
-    DEFAULT_CATEGORIES.map((c) => ({ ...c, enabled: true })),
+    DEFAULT_CATEGORIES.map((c) => ({ ...c, enabled: true, amount: '' })),
   )
 
   const budget = parseMoney(form.targetBudget)
   const guests = Number(form.guestCount) || 0
   const enabled = categories.filter((c) => c.enabled)
-  const totalPercent = enabled.reduce((t, c) => t + (Number(c.percent) || 0), 0)
+  const allocated = enabled.reduce((t, c) => t + parseMoney(c.amount), 0)
 
   const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }))
 
@@ -54,7 +54,8 @@ export default function Onboarding() {
       await track(() =>
         createWedding(
           { ...form, targetBudget: budget, guestCount: guests },
-          enabled.map(({ name, percent, isPerHead }) => ({ name, percent, isPerHead })),
+          // No preset split: a category starts with whatever was typed, or nothing.
+          enabled.map(({ name, amount, isPerHead }) => ({ name, isPerHead, budgetAmount: parseMoney(amount) })),
         ),
       )
       navigate('/', { replace: true })
@@ -200,25 +201,26 @@ export default function Onboarding() {
 
         {step === 4 && (
           <section>
-            <h1 className="text-3xl leading-tight">Your starting split</h1>
+            <h1 className="text-3xl leading-tight">Your categories</h1>
             <p className="mt-2 text-muted">
-              These are the usual percentages. Adjust anything now, or later on the Budget screen.
+              Untick anything you won't need. Budgets start empty. Add an amount for any you already
+              know, or set them all later on the Budget screen.
             </p>
 
             <div
               className={`mt-5 flex items-center justify-between rounded-xl px-4 py-3 text-sm ${
-                Math.round(totalPercent) === 100 ? 'bg-primary-soft text-primary-deep' : 'bg-warn-soft text-warn'
+                allocated > budget ? 'bg-warn-soft text-warn' : 'bg-primary-soft text-primary-deep'
               }`}
             >
               <span>{enabled.length} categories</span>
               <span className="tabular-nums">
-                {totalPercent.toFixed(0)}% of {formatMoney(budget, form.currency)}
+                {formatMoney(allocated, form.currency)} of {formatMoney(budget, form.currency)} allocated
               </span>
             </div>
 
             <ul className="mt-4 space-y-2.5">
               {categories.map((c, index) => {
-                const amount = Math.round((budget * (Number(c.percent) || 0)) / 100)
+                const amount = parseMoney(c.amount)
                 return (
                   <li
                     key={c.name}
@@ -239,28 +241,33 @@ export default function Onboarding() {
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-medium">{c.name}</p>
                         <p className="text-xs text-muted tabular-nums">
-                          {formatMoney(amount, form.currency)}
-                          {c.isPerHead && guests > 0
-                            ? ` · ${formatMoney(Math.round(amount / guests), form.currency)} a head`
-                            : ''}
+                          {amount > 0
+                            ? `${budget > 0 ? `${Math.round((amount / budget) * 100)}% of budget` : 'Budget set'}${
+                                c.isPerHead && guests > 0
+                                  ? ` · ${formatMoney(Math.round(amount / guests), form.currency)} a head`
+                                  : ''
+                              }`
+                            : 'No budget yet'}
                         </p>
                       </div>
-                      <div className="relative w-[74px] shrink-0">
+                      <div className="relative w-[112px] shrink-0">
+                        <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted">
+                          {currencySymbol(form.currency)}
+                        </span>
                         <input
-                          className="field py-2 pr-6 text-right tabular-nums"
-                          inputMode="numeric"
-                          aria-label={`${c.name} percentage of budget`}
-                          value={c.percent}
+                          className="field py-2 pl-7 text-right tabular-nums"
+                          inputMode="decimal"
+                          placeholder="0"
+                          disabled={!c.enabled}
+                          aria-label={`${c.name} budget`}
+                          value={c.amount}
                           onChange={(e) => {
-                            const next = e.target.value.replace(/[^0-9.]/g, '')
+                            const next = e.target.value.replace(/[^0-9.,]/g, '')
                             setCategories((list) =>
-                              list.map((row, i) => (i === index ? { ...row, percent: next } : row)),
+                              list.map((row, i) => (i === index ? { ...row, amount: next } : row)),
                             )
                           }}
                         />
-                        <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-sm text-muted">
-                          %
-                        </span>
                       </div>
                     </div>
                     {c.enabled && (

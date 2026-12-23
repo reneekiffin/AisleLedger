@@ -1,25 +1,26 @@
 /**
  * Starting content for a brand-new wedding.
  *
- * The percentage splits are the industry rules-of-thumb couples usually see
- * quoted; they are pre-filled during onboarding and fully editable there.
- * They add up to 100.
+ * Categories arrive with no budget attached. An earlier version pre-filled a
+ * rule-of-thumb percentage split; it read as a recommendation nobody had
+ * asked for, so amounts are now entered by the couple, here or on the Budget
+ * screen. `isPerHead` only marks the ones usually priced per guest.
  */
 export const DEFAULT_CATEGORIES = [
-  { name: 'Catering & Bar', percent: 25, isPerHead: true },
-  { name: 'Venue', percent: 20, isPerHead: false },
-  { name: 'Photography', percent: 12, isPerHead: false },
-  { name: 'Flowers & Decor', percent: 10, isPerHead: false },
-  { name: 'Music & Entertainment', percent: 8, isPerHead: false },
-  { name: 'Attire & Beauty', percent: 7, isPerHead: false },
-  { name: 'Videography', percent: 5, isPerHead: false },
-  { name: 'Rings', percent: 3, isPerHead: false },
-  { name: 'Cake & Desserts', percent: 2, isPerHead: true },
-  { name: 'Stationery', percent: 2, isPerHead: true },
-  { name: 'Favours & Gifts', percent: 2, isPerHead: true },
-  { name: 'Transport', percent: 2, isPerHead: false },
-  { name: 'Rentals', percent: 1, isPerHead: true },
-  { name: 'Officiant & Licence', percent: 1, isPerHead: false },
+  { name: 'Catering & Bar', isPerHead: true },
+  { name: 'Venue', isPerHead: false },
+  { name: 'Photography', isPerHead: false },
+  { name: 'Flowers & Decor', isPerHead: false },
+  { name: 'Music & Entertainment', isPerHead: false },
+  { name: 'Attire & Beauty', isPerHead: false },
+  { name: 'Videography', isPerHead: false },
+  { name: 'Rings', isPerHead: false },
+  { name: 'Cake & Desserts', isPerHead: true },
+  { name: 'Stationery', isPerHead: true },
+  { name: 'Favours & Gifts', isPerHead: true },
+  { name: 'Transport', isPerHead: false },
+  { name: 'Rentals', isPerHead: true },
+  { name: 'Officiant & Licence', isPerHead: false },
 ]
 
 /**

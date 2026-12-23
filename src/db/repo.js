@@ -46,7 +46,7 @@ export function getWedding(id) {
  * Create a wedding plus its starting categories and 12-month checklist.
  *
  * @param {object} details          coupleNames, weddingDate, targetBudget, guestCount, currency, theme
- * @param {Array}  categoryChoices  [{ name, percent, isPerHead }] — usually the
+ * @param {Array}  categoryChoices  [{ name, isPerHead, budgetAmount? }] — usually the
  *                                  onboarding form's edited copy of DEFAULT_CATEGORIES
  */
 export async function createWedding(details, categoryChoices = DEFAULT_CATEGORIES) {
@@ -72,7 +72,9 @@ export async function createWedding(details, categoryChoices = DEFAULT_CATEGORIE
     const budgetAmount =
       c.budgetAmount != null
         ? Number(c.budgetAmount) || 0
-        : Math.round((targetBudget * (Number(c.percent) || 0)) / 100)
+        : // `percent` is still honoured for callers that pass one, but nothing
+          // in the app does by default: categories start unbudgeted.
+          Math.round((targetBudget * (Number(c.percent) || 0)) / 100)
     return {
       id: uid(),
       weddingId: id,

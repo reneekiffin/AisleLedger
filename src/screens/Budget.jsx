@@ -475,11 +475,17 @@ export default function Budget() {
             {allRollups.map((rollup, index) => {
               const { category } = rollup
               const colour = categoryColour(category, index)
-              const share = totals.allocated > 0 ? (rollup.budget / totals.allocated) * 100 : 0
+              // Share of the whole wedding budget, so "20%" means the same thing
+              // whether one category has a number on it or all of them do.
+              const whole = totals.targetBudget > 0 ? totals.targetBudget : totals.allocated
+              const share = whole > 0 ? (rollup.budget / whole) * 100 : 0
               const Icon = categoryIcon(category.name)
               const key = category.id ?? '__none'
               const open = openIds.has(key)
               const panelId = `category-panel-${key}`
+              // A category nobody has put a number on yet. It can still hold
+              // vendors and contracts; it just has nothing to be over or under.
+              const unset = rollup.budget <= 0 && Boolean(category.id)
               return (
                 <li key={category.id ?? '__none'}>
                   <Card
@@ -508,7 +514,9 @@ export default function Budget() {
                         <div className="mt-1.5 flex flex-wrap items-center gap-2">
                           {category.isPerHead && (
                             <Pill tone="considering">
-                              {formatMoney(category.perHeadRate ?? 0, currency)} a head
+                              {category.perHeadRate > 0
+                                ? `${formatMoney(category.perHeadRate, currency)} a head`
+                                : 'Per guest'}
                             </Pill>
                           )}
                           {rollup.overBudget && <Pill tone="warn">Over budget</Pill>}
@@ -520,12 +528,21 @@ export default function Budget() {
                         </div>
                       </div>
                       <div className="shrink-0 text-right">
-                        <p className="font-serif text-2xl leading-none tabular-nums">
-                          {formatMoney(rollup.budget, currency)}
-                        </p>
-                        <p className="mt-1.5 text-xs text-muted">
-                          {share > 0 && share < 1 ? '<1' : Math.round(share)}% of budget
-                        </p>
+                        {unset ? (
+                          <>
+                            <p className="font-serif text-xl leading-none text-muted">No budget</p>
+                            <p className="mt-1.5 text-xs text-muted">Tap to set one</p>
+                          </>
+                        ) : (
+                          <>
+                            <p className="font-serif text-2xl leading-none tabular-nums">
+                              {formatMoney(rollup.budget, currency)}
+                            </p>
+                            <p className="mt-1.5 text-xs text-muted">
+                              {share > 0 && share < 1 ? '<1' : Math.round(share)}% of budget
+                            </p>
+                          </>
+                        )}
                       </div>
                       <ChevronIcon
                         width={18}
@@ -537,7 +554,7 @@ export default function Budget() {
                     {!open && (
                       <div className="mt-3">
                         <ProgressBar
-                          value={rollup.pctOfBudgetUsed}
+                          value={unset ? 0 : rollup.pctOfBudgetUsed}
                           tone={rollup.overBudget ? 'warn' : 'primary'}
                           label={`Percent of the ${category.name} budget used`}
                         />
@@ -561,10 +578,14 @@ export default function Budget() {
                       </div>
                       <div>
                         <dt className="text-[11px] uppercase tracking-wide text-muted">
-                          {rollup.variance >= 0 ? 'Left' : 'Over by'}
+                          {unset ? 'Budget' : rollup.variance >= 0 ? 'Left' : 'Over by'}
                         </dt>
-                        <dd className={`mt-0.5 font-medium tabular-nums ${rollup.variance < 0 ? 'text-warn' : ''}`}>
-                          {formatMoney(Math.abs(rollup.variance), currency)}
+                        <dd
+                          className={`mt-0.5 font-medium tabular-nums ${
+                            !unset && rollup.variance < 0 ? 'text-warn' : ''
+                          }`}
+                        >
+                          {unset ? 'Not set' : formatMoney(Math.abs(rollup.variance), currency)}
                         </dd>
                       </div>
                     </dl>
@@ -572,7 +593,7 @@ export default function Budget() {
                     <div className="mt-3.5">
                       <DualProgress
                         paidPct={rollup.pctOfContractPaid}
-                        usedPct={rollup.pctOfBudgetUsed}
+                        usedPct={unset ? 0 : rollup.pctOfBudgetUsed}
                         over={rollup.overBudget}
                       />
                     </div>
@@ -609,7 +630,7 @@ export default function Budget() {
                                 onClick={() => setEditing(category)}
                                 className="tap ml-auto rounded-lg text-sm font-medium text-primary-deep focus-ring"
                               >
-                                Edit budget
+                                {unset ? 'Set budget' : 'Edit budget'}
                               </button>
                             )}
                           </div>

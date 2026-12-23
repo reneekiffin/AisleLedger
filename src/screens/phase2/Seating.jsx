@@ -56,9 +56,11 @@ export default function Seating() {
           type="button"
           onClick={() => setAdding(true)}
           aria-label="Add tables"
-          className="tap flex items-center justify-center rounded-full bg-primary text-white focus-ring"
+          className="tap flex items-center justify-center gap-1.5 rounded-full bg-primary pl-3 pr-4 text-sm font-medium text-white focus-ring max-[359px]:px-0"
         >
-          <PlusIcon width={20} height={20} />
+          <PlusIcon width={18} height={18} />
+          {/* The words, not just a plus: nobody should have to guess what it adds. */}
+          <span className="max-[359px]:sr-only">Add table</span>
         </button>
       }
     >
@@ -143,9 +145,9 @@ export default function Seating() {
                           type="button"
                           aria-label={`Delete ${table.name}`}
                           onClick={() => track(() => deleteTable(table.id))}
-                          className="tap shrink-0 rounded-lg text-muted focus-ring"
+                          className="tap shrink-0 rounded-lg px-1 text-sm text-muted focus-ring"
                         >
-                          <span aria-hidden="true">×</span>
+                          Delete table
                         </button>
                       </div>
 
@@ -307,7 +309,7 @@ function QuickSeat({ tableName, onAdd }) {
     <form onSubmit={submit} className="mt-3 flex gap-2">
       <input
         className="field min-w-0 flex-1"
-        placeholder="Type a name"
+        placeholder="Guest name"
         aria-label={`Add a name to ${tableName}`}
         autoCapitalize="words"
         autoComplete="off"
@@ -316,7 +318,7 @@ function QuickSeat({ tableName, onAdd }) {
         onChange={(event) => setName(event.target.value)}
       />
       <Button type="submit" variant="secondary" disabled={!name.trim()}>
-        Add
+        Add to table
       </Button>
     </form>
   )

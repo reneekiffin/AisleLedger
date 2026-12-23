@@ -10,6 +10,7 @@ import { TextField } from '../../components/ui/Field'
 import { ColourWheel, isValidHex } from '../../components/ui/ColourWheel'
 import { PlusIcon } from '../../components/nav/Icons'
 import { addMoodboardItem, deleteMoodboardItem, listMoodboard } from '../../db/repo'
+import { PALETTE_YEAR, TRENDING_PALETTES } from '../../lib/palettes'
 
 const FONT_STACKS = {
   Serif: "'Iowan Old Style', Palatino, Georgia, serif",
@@ -165,9 +166,11 @@ export default function Moodboard() {
           type="button"
           onClick={() => fileInput.current?.click()}
           aria-label="Add photo"
-          className="tap flex items-center justify-center rounded-full bg-primary text-white focus-ring"
+          className="tap flex items-center justify-center gap-1.5 rounded-full bg-primary pl-3 pr-4 text-sm font-medium text-white focus-ring max-[359px]:px-0"
         >
-          <PlusIcon width={20} height={20} />
+          <PlusIcon width={18} height={18} />
+          {/* The words, not just a plus: nobody should have to guess what it adds. */}
+          <span className="max-[359px]:sr-only">Add photo</span>
         </button>
       }
     >
@@ -215,13 +218,69 @@ export default function Moodboard() {
                     className="block h-16 w-16 rounded-xl border border-line"
                     style={{ background: item.value }}
                   />
+                  {item.label && <span className="text-xs font-medium">{item.label}</span>}
                   <span className="text-[11px] tabular-nums text-muted">{item.value}</span>
-                  <span className="sr-only">Remove {item.value}</span>
+                  <span className="sr-only">Remove {item.label || item.value}</span>
                 </button>
               </li>
             ))}
           </ul>
         )}
+      </section>
+
+      <section className="mt-7">
+        <SectionHeader
+          title={`Popular palettes for ${PALETTE_YEAR}`}
+          hint="Tap one to add its colours to your palette"
+        />
+        <ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2">
+          {TRENDING_PALETTES.map((palette) => {
+            const have = new Set(colours.map((c) => String(c.value).toUpperCase()))
+            const missing = palette.colours.filter(([hex]) => !have.has(hex.toUpperCase()))
+            const added = missing.length === 0
+            return (
+              <li key={palette.id} className="w-64 shrink-0 snap-start">
+                <button
+                  type="button"
+                  disabled={added}
+                  aria-label={
+                    added ? `${palette.name}, already in your palette` : `Add the ${palette.name} palette`
+                  }
+                  onClick={() =>
+                    track(async () => {
+                      // Only what isn't there already, so tapping twice (or two
+                      // palettes that share a cream) never duplicates a swatch.
+                      for (const [hex, label] of missing) {
+                        await addMoodboardItem(weddingId, { kind: 'colour', value: hex, label })
+                      }
+                    })
+                  }
+                  className="card block w-full overflow-hidden p-0 text-left focus-ring active:bg-sunken"
+                >
+                  <span className="flex h-20">
+                    {palette.colours.map(([hex]) => (
+                      <span key={hex} className="h-full flex-1" style={{ background: hex }} />
+                    ))}
+                  </span>
+                  <span className="block p-3.5">
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="font-serif text-xl leading-snug">{palette.name}</span>
+                      <span
+                        className={`shrink-0 text-sm font-medium ${added ? 'text-muted' : 'text-primary-deep'}`}
+                      >
+                        {added ? 'Added' : 'Add'}
+                      </span>
+                    </span>
+                    <span className="mt-1 block text-sm leading-snug text-muted">{palette.note}</span>
+                    <span className="mt-2 block text-xs text-muted">
+                      {palette.colours.map(([, label]) => label).join(' · ')}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
       </section>
 
       <section className="mt-7">

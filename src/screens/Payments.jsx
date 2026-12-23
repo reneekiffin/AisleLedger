@@ -155,9 +155,11 @@ export default function Payments() {
           type="button"
           onClick={() => setAdding(true)}
           aria-label="Add installment"
-          className="tap flex items-center justify-center rounded-full bg-primary text-white focus-ring"
+          className="tap flex items-center justify-center gap-1.5 rounded-full bg-primary pl-3 pr-4 text-sm font-medium text-white focus-ring max-[359px]:px-0"
         >
-          <PlusIcon width={20} height={20} />
+          <PlusIcon width={18} height={18} />
+          {/* The words, not just a plus: nobody should have to guess what it adds. */}
+          <span className="max-[359px]:sr-only">Add installment</span>
         </button>
       }
     >
